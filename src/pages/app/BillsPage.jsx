@@ -11,7 +11,7 @@ import Modal from '../../components/Modal'
 import PageHeader from '../../components/PageHeader'
 import SearchInput from '../../components/SearchInput'
 import SegmentedControl from '../../components/SegmentedControl'
-import { selectBills, selectCustomers } from '../../app/selectors'
+import { selectBills, selectCustomers, selectSession } from '../../app/selectors'
 import { voidBill } from '../../features/billing/billingThunks'
 import { toastShown } from '../../features/ui/uiSlice'
 import { formatCurrency, formatDateTime } from '../../utils/format'
@@ -23,8 +23,20 @@ function VoidBillModal({ bill, customerName, onClose }) {
   const dispatch = useDispatch()
   const [reason, setReason] = useState('')
 
+  const [pending, setPending] = useState(false)
+
   const confirm = async () => {
+    setPending(true)
     const action = await dispatch(voidBill({ billId: bill.id, reason }))
+    setPending(false)
+    if (voidBill.rejected.match(action)) {
+      dispatch(toastShown({
+        tone: 'error',
+        title: 'Void unconfirmed',
+        description: 'Check the bill status before trying again.',
+      }))
+      return
+    }
     const cancelled = (action.payload?.rewardChanges || []).filter((change) => change.status === 'cancelled').length
     dispatch(
       toastShown({
@@ -49,7 +61,7 @@ function VoidBillModal({ bill, customerName, onClose }) {
           <Button variant="ghost" onClick={onClose}>
             Keep bill
           </Button>
-          <Button variant="danger" icon={Ban} onClick={confirm} disabled={!reason.trim()}>
+          <Button variant="danger" icon={Ban} onClick={confirm} disabled={pending || !reason.trim()}>
             Void bill
           </Button>
         </>
@@ -77,6 +89,7 @@ export default function BillsPage() {
   const [range, setRange] = useState('week')
   const [query, setQuery] = useState('')
   const [expandedId, setExpandedId] = useState(null)
+  const canVoid = useSelector(selectSession)?.role === 'manager'
   const [voiding, setVoiding] = useState(null)
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [now] = useState(() => Date.now())
@@ -185,7 +198,7 @@ export default function BillsPage() {
                         <td className="px-5 py-3 text-right">
                           {isVoid ? (
                             <Badge tone="danger">Void</Badge>
-                          ) : (
+                          ) : canVoid && (
                             <Button variant="ghost" size="sm" onClick={() => setVoiding(bill)}>
                               Void
                             </Button>

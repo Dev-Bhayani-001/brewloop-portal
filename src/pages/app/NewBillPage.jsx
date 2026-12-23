@@ -264,7 +264,7 @@ export default function NewBillPage() {
     if (recordBill.fulfilled.match(action)) {
       setResult(action.payload)
     } else {
-      dispatch(toastShown({ tone: 'error', title: 'Could not save the bill', description: 'Please try again.' }))
+      dispatch(toastShown({ tone: 'error', title: 'Checkout unconfirmed', description: 'Check recent bills before trying again.' }))
     }
   }
 
