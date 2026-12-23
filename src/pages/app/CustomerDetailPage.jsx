@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react'
 
+import { billingApi, customersApi } from '../../services/apiClient'
 import Avatar from '../../components/Avatar'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
@@ -23,7 +24,7 @@ import LoyaltyCard from '../../components/LoyaltyCard'
 import Modal from '../../components/Modal'
 import StampProgress from '../../components/StampProgress'
 import {
-  selectBills,
+  selectSession,
   selectCurrentBusiness,
   selectLookups,
   selectOffers,
@@ -35,27 +36,30 @@ import { formatCurrency, formatDate, formatDateTime } from '../../utils/format'
 
 const REWARD_STATUS_TONE = { available: 'accent', redeemed: 'success', cancelled: 'neutral' }
 
-function useCustomerBills(customerId) {
-  const bills = useSelector(selectBills)
-  return useMemo(
-    () =>
-      bills
-        .filter((bill) => bill.customerId === customerId)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [bills, customerId],
-  )
-}
-
-function favouriteItem(bills) {
-  const counts = {}
-  bills
-    .filter((bill) => bill.status === 'active')
-    .forEach((bill) =>
-      (bill.lines || bill.items || []).forEach((line) => {
-        counts[line.name] = (counts[line.name] ?? 0) + line.quantity
-      }),
-    )
-  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]
+function ClaimReplacement({ id }) {
+  const [open, setOpen] = useState(false)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function replace() {
+    setBusy(true)
+    try {
+      const { claimCode } = await customersApi.replaceClaim(id)
+      setMessage('Private code for the next 15 minutes · ' + claimCode)
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <>
+    <Button variant="ghost" onClick={() => { setMessage(''); setOpen(true) }}>Replace claim code</Button>
+    <Modal open={open} onClose={() => setOpen(false)} title="Replace a lost counter code?">
+      {message ? <p role="status" className="break-words">{message}</p> : <>
+        <p className="mb-4">Confirm the guest’s phone and purchase first. This invalidates their previous code. Linked wallets cannot be reassigned.</p>
+        <Button loading={busy} onClick={replace}>Issue replacement</Button>
+      </>}
+    </Modal>
+  </>
 }
 
 export default function CustomerDetailPage() {
@@ -64,7 +68,20 @@ export default function CustomerDetailPage() {
   const business = useSelector(selectCurrentBusiness)
   const offers = useSelector(selectOffers)
   const lookups = useSelector(selectLookups)
-  const bills = useCustomerBills(customerId)
+  const manager = useSelector(selectSession)?.role === 'manager'
+  const [cursor, setCursor] = useState(null)
+  const page = cursor?.id === customerId ? cursor.page : 1
+  const [response, setResponse] = useState(null)
+  const key = customerId + '/' + page
+  const history = response?.key === key ? response : null
+  const bills = history?.items ?? []
+  useEffect(() => {
+    let current = true
+    billingApi.getBills({ customerId, filter: 'all', page, limit: 15 })
+      .then(data => { if (current) setResponse({ ...data, key }) })
+      .catch(() => { if (current) setResponse({ key, failed: true }) })
+    return () => { current = false }
+  }, [customerId, page, key])
   const [showCard, setShowCard] = useState(false)
   const [editing, setEditing] = useState(false)
 
@@ -81,10 +98,8 @@ export default function CustomerDetailPage() {
 
   const { customer, card, offerProgress, availableRewards, rewardHistory } = loyalty
   const offersById = Object.fromEntries(offers.map((offer) => [offer.id, offer]))
-  const activeBills = bills.filter((bill) => bill.status === 'active')
-  const spend = activeBills.reduce((sum, bill) => sum + bill.total, 0)
-  const favourite = favouriteItem(bills)
-
+  const visits = history?.activeCount
+  const spend = history?.activeTotal
   return (
     <>
       <Link to="/customers" className="mb-4 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-espresso-500 hover:bg-white hover:text-espresso-900">
@@ -115,6 +130,7 @@ export default function CustomerDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {manager && <ClaimReplacement key={customer.id} id={customer.id} />}
           <Button variant="ghost" icon={Pencil} onClick={() => setEditing(true)}>
             Edit
           </Button>
@@ -152,10 +168,10 @@ export default function CustomerDetailPage() {
         <div className="space-y-6 lg:col-span-2">
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ['Visits', activeBills.length],
-              ['Total spend', formatCurrency(spend)],
-              ['Avg. bill', formatCurrency(activeBills.length ? spend / activeBills.length : 0)],
-              ['Usual order', favourite ? favourite[0] : '—'],
+              ['Active bills', visits ?? '—'],
+              ['Total spend', spend == null ? '—' : formatCurrency(spend)],
+              ['Avg. bill', visits ? formatCurrency(spend / visits) : '—'],
+              ['Voids', visits == null ? '—' : history.total - visits],
             ].map(([label, value]) => (
               <div key={label} className="card p-4">
                 <p className="text-[13px] font-medium text-espresso-500">{label}</p>
@@ -196,9 +212,14 @@ export default function CustomerDetailPage() {
             <header className="border-b border-cream-200 px-5 py-4">
               <h2 className="display-title text-[22px] leading-tight">Visit history</h2>
             </header>
-            {bills.length ? (
+            {history?.totalPages > 1 && <div className="flex items-center justify-between px-4 py-2">
+              <Button size="sm" disabled={page === 1} onClick={() => setCursor({ id: customerId, page: page - 1 })}>Previous</Button>
+              {page} / {history.totalPages}
+              <Button size="sm" disabled={page === history.totalPages} onClick={() => setCursor({ id: customerId, page: page + 1 })}>Next</Button>
+            </div>}
+            {!history ? <p className="p-5">Loading receipts…</p> : history.failed ? <p role="alert" className="p-5">Receipt history unavailable.</p> : bills.length ? (
               <ul className="divide-y divide-cream-200">
-                {bills.slice(0, 15).map((bill) => (
+                {bills.map((bill) => (
                   <li key={bill.id} className="flex items-start justify-between gap-4 px-5 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium">{formatDateTime(bill.createdAt)}</p>

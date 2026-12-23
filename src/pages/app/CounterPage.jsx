@@ -15,7 +15,7 @@ import {
   selectCustomers,
   selectLookups,
   selectOffers,
-  selectRewards,
+  selectWaiting,
 } from '../../app/selectors'
 import { describeReward } from '../../features/offers/offersEngine'
 import { formatCurrency, formatRelative } from '../../utils/format'
@@ -71,7 +71,7 @@ export default function CounterPage() {
   const user = useSelector(selectCurrentUser)
   const customers = useSelector(selectCustomers)
   const bills = useSelector(selectBills)
-  const rewards = useSelector(selectRewards)
+  const rewards = useSelector(selectWaiting)
   const offers = useSelector(selectOffers)
   const lookups = useSelector(selectLookups)
   const stats = useTodayStats(customers, bills)

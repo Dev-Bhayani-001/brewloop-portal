@@ -150,20 +150,10 @@ export const selectAllCustomerBills = createSelector(
   },
 )
 
-/** Visit count, spend and last visit per customer, from active bills. */
-export const selectCustomerStats = createSelector([selectBills], (bills) => {
-  const stats = {}
-  bills.forEach((bill) => {
-    if (bill.status !== 'active') return
-    const entry = (stats[bill.customerId] ??= { visits: 0, spend: 0, lastVisit: null })
-    entry.visits += 1
-    entry.spend += bill.total
-    if (!entry.lastVisit || bill.createdAt > entry.lastVisit) entry.lastVisit = bill.createdAt
-  })
-  return stats
-})
+export const selectCustomerStats = state => state.customers.overview.stats
+export const selectWaiting = byBusiness(state => state.customers.overview.rewards)
 
-export const selectAvailableRewardCounts = createSelector([selectRewards], (rewards) => {
+export const selectAvailableRewardCounts = createSelector([selectWaiting], (rewards) => {
   const counts = {}
   rewards.forEach((reward) => {
     if (reward.status === 'available') counts[reward.customerId] = (counts[reward.customerId] ?? 0) + 1

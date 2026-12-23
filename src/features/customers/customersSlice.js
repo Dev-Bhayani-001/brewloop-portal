@@ -1,3 +1,4 @@
+import { directory } from './directory'
 import { createAsyncThunk, createSlice, nanoid } from '@reduxjs/toolkit'
 import { customersApi } from '../../services/apiClient'
 import { generateCardNumber } from '../../utils/random'
@@ -5,10 +6,10 @@ import { fetchPortalData } from '../loyalty/portalThunks'
 
 export const fetchCustomers = createAsyncThunk(
   'customers/fetchCustomers',
-  async (query, { rejectWithValue }) => {
+  async (_, { signal, rejectWithValue }) => {
     try {
-      const res = await customersApi.getCustomers(query)
-      return res.items || res
+      const [customers, overview] = await Promise.all([directory(customersApi, signal), customersApi.overview()])
+      return { customers, overview }
     } catch (err) {
       return rejectWithValue(err.message)
     }
@@ -39,7 +40,7 @@ export const updateCustomerThunk = createAsyncThunk(
 
 const customersSlice = createSlice({
   name: 'customers',
-  initialState: { customers: [], cards: [], loading: false, error: null },
+  initialState: { customers: [], cards: [], overview: { stats: {}, rewards: [], offers: {} }, loading: false, error: null },
   reducers: {
     customerAdded: {
       reducer(state, action) {
@@ -72,14 +73,22 @@ const customersSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchCustomers.pending, (state, action) => {
+        state.request = action.meta.requestId
+        state.loading = true
+        state.error = null
+      })
+      .addCase(fetchCustomers.rejected, (state, action) => {
+        if (action.meta.requestId !== state.request) return
+        state.loading = false
+        state.error = 'Could not refresh customer and reward totals.'
+      })
       .addCase(fetchCustomers.fulfilled, (state, action) => {
-        state.customers = action.payload
-        // Extract cards from customers if embedded
-        for (const cust of action.payload) {
-          if (cust.card && !state.cards.some((c) => c.id === cust.card.id)) {
-            state.cards.push(cust.card)
-          }
-        }
+        if (action.meta.requestId !== state.request) return
+        state.loading = false
+        state.customers = action.payload.customers
+        state.overview = action.payload.overview
+        state.cards = state.customers.flatMap(c => c.card ? [c.card] : [])
       })
       .addCase(createCustomerThunk.fulfilled, (state, action) => {
         const customer = { ...action.payload }

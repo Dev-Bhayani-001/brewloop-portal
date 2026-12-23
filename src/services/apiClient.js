@@ -130,10 +130,13 @@ export const menuApi = {
 }
 
 export const customersApi = {
+  replaceClaim: id => apiClient('/customers/' + id + '/claim-code', { method: 'POST' }),
+  overview: () => apiClient('/customers/overview'),
   getCustomers: (query) => {
     const params = new URLSearchParams()
     if (query?.search) params.append('search', query.search)
-    if (query?.page) params.append('page', query.page)
+    if (query?.limit) params.append('limit', query.limit)
+    if (query?.offset) params.append('offset', query.offset)
     const qs = params.toString()
     return apiClient(`/customers${qs ? `?${qs}` : ''}`)
   },
@@ -167,6 +170,8 @@ export const offersApi = {
 export const billingApi = {
   getBills: (query) => {
     const params = new URLSearchParams()
+    if (query?.checkoutId) params.append('checkoutId', query.checkoutId)
+    if (query?.customerId) params.append('customerId', query.customerId)
     if (query?.filter) params.append('filter', query.filter)
     if (query?.limit) params.append('limit', query.limit)
     if (query?.search) params.append('search', query.search)
@@ -185,6 +190,7 @@ export const billingApi = {
 // 5. Analytics, Settings & Customer Portal API (Phase 5)
 // ---------------------------------------------------------------------------
 export const analyticsApi = {
+  report: (from, to, signal) => apiClient('/analytics/report?' + new URLSearchParams({ from, to }), { signal }),
   getSummary: (filter = '30days') =>
     apiClient(`/analytics/summary?filter=${filter}`),
   getTrend: (filter = '30days') =>

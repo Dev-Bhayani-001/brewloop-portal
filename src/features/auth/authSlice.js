@@ -1,3 +1,4 @@
+import { otpPath } from './localOtp'
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { apiClient, authApi, clearToken, setToken } from '../../services/apiClient'
 
@@ -6,7 +7,7 @@ export const login = createAsyncThunk(
   async ({ identifier, password, challenge, code }, { rejectWithValue }) => {
     try {
       const res = challenge
-        ? await apiClient('/local-otp/verify', { method: 'POST', body: { challenge, code } })
+        ? await apiClient(otpPath + '/verify', { method: 'POST', body: { challenge, code } })
         : await authApi.login(identifier, password)
       setToken(res.accessToken)
       const user = res.user

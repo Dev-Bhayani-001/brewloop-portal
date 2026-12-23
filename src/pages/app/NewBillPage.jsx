@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Gift, MessageSquare, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react'
 
+import { billingApi } from '../../services/apiClient'
+import { pendingCheckout } from '../../features/billing/pending'
 import Avatar from '../../components/Avatar'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
@@ -19,6 +21,8 @@ import {
 } from '../../features/offers/offersEngine'
 import { toastShown } from '../../features/ui/uiSlice'
 import {
+  selectSession,
+  selectCustomers,
   selectCategories,
   selectItems,
   selectLookups,
@@ -167,7 +171,7 @@ function BillSaved({ result, customerId, onNext }) {
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-cream-50/10 ring-1 ring-white/15">
             <Check className="size-5 text-cream-50" strokeWidth={2} />
           </span>
-          <p className="mt-3 text-sm text-cream-300">Bill saved for {loyalty.customer.name}</p>
+          <p className="mt-3 text-sm text-cream-300">Bill saved for {loyalty?.customer.name ?? 'customer'}</p>
           <p className="tabular display-title mt-1 text-[56px] leading-none text-cream-50">{formatCurrency(result.bill.total)}</p>
           {result.bill.discount > 0 && (
             <p className="mt-1 text-sm text-roast-200">Reward applied · saved {formatCurrency(result.bill.discount)}</p>
@@ -187,7 +191,7 @@ function BillSaved({ result, customerId, onNext }) {
               </p>
               {result.smsDelivered && (
                 <p className="mt-1 flex items-center gap-1 text-xs text-espresso-500">
-                  <MessageSquare className="size-3" /> SMS sent to {loyalty.customer.phone}
+                  <MessageSquare className="size-3" /> SMS sent to {loyalty?.customer.phone}
                 </p>
               )}
             </div>
@@ -196,7 +200,7 @@ function BillSaved({ result, customerId, onNext }) {
 
         <div className="space-y-4 px-6 py-5">
           <p className="eyebrow">Offer progress</p>
-          {loyalty.offerProgress.map(({ offer, count, threshold }) => (
+          {loyalty?.offerProgress.map(({ offer, count, threshold }) => (
             <div key={offer.id} className="flex items-center justify-between gap-4">
               <p className="text-sm font-medium">{offer.name}</p>
               <StampProgress count={count} threshold={threshold} size="sm" />
@@ -226,7 +230,13 @@ export default function NewBillPage() {
   const { itemsById, categoriesById } = useSelector(selectLookups)
   const cart = useCart()
   const [rewardId, setRewardId] = useState(params.get('reward'))
-  const checkout = useRef(null)
+  const session = useSelector(selectSession)
+  const customers = useSelector(selectCustomers)
+  const journal = () => pendingCheckout(session, window.localStorage)
+  const [pending, setPending] = useState(() => {
+    try { return journal().read() } catch { return null }
+  })
+  const [checked, setChecked] = useState(null)
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(null)
 
@@ -259,29 +269,70 @@ export default function NewBillPage() {
   }
 
   const save = async () => {
+    if (saving) return
     setSaving(true)
-    const order = { customerId, lines: cart.lines, rewardId: selectedReward?.id }
-    const signature = JSON.stringify(order)
-    if (checkout.current?.signature !== signature) {
-      checkout.current = { signature, id: crypto.randomUUID() }
+    try {
+      const order = pending || journal().begin(customerId, cart.lines, selectedReward?.id)
+      const action = await dispatch(recordBill(order))
+      if (recordBill.fulfilled.match(action)) {
+        journal().clear(order.checkoutId)
+        setPending(null)
+        setResult(action.payload)
+      } else {
+        setPending(order)
+        setChecked(null)
+        dispatch(toastShown({ tone: 'error', title: 'Checkout unconfirmed', description: 'Check the receipt before continuing.' }))
+      }
+    } catch {
+      try { setPending(journal().read()) } catch { /* Storage is unavailable. */ }
+      dispatch(toastShown({ tone: 'error', title: 'Check browser storage and any unresolved sale before continuing.' }))
+    } finally {
+      setSaving(false)
     }
-    const action = await dispatch(recordBill({ ...order, checkoutId: checkout.current.id }))
-    setSaving(false)
-    if (recordBill.fulfilled.match(action)) {
-      setResult(action.payload)
-    } else {
-      dispatch(toastShown({ tone: 'error', title: 'Checkout unconfirmed', description: 'Check recent bills before trying again.' }))
+  }
+
+  async function checkReceipt() {
+    setSaving(true)
+    try {
+      const data = await billingApi.getBills({ filter: 'all', checkoutId: pending.checkoutId })
+      setChecked(data.items[0] || false)
+    } catch {
+      dispatch(toastShown({ tone: 'error', title: 'Could not check receipt. Reconnect and try again.' }))
+    } finally {
+      setSaving(false)
     }
   }
 
   const startNext = () => {
-    checkout.current = null
+    if (pending) journal().clear(pending.checkoutId)
+    setPending(null)
+    setChecked(null)
     setResult(null)
     cart.clear()
     setCustomer(null)
   }
 
-  if (result) return <BillSaved result={result} customerId={customerId} onNext={startNext} />
+  if (pending) return (
+    <section className="card mx-auto flex max-w-lg flex-col gap-4 p-6">
+      <h1 className="display-title text-3xl">Resolve previous checkout</h1>
+      <p>{customers.find(c => c.id === pending.customerId)?.name ?? 'Loading customer…'}</p>
+      <p>Check the receipt before starting another sale. No automatic charge or retry has been made.</p>
+      <p className="text-sm">Reference {pending.checkoutId.slice(0, 8)} · Quantity {pending.lines.reduce((n, line) => n + line.quantity, 0)}</p>
+      <Button onClick={checkReceipt} loading={saving}>Check receipt</Button>
+      {checked && <p role="status">Receipt {checked.id.slice(0, 8)} · {checked.customer?.name} · {formatCurrency(checked.total)} · {checked.status}</p>}
+      {checked === false && <>
+        <p>No matching receipt yet. Retry the original order only if this sale should go through.</p>
+        <ul>{pending.lines.map(line => <li key={line.itemId}>{line.quantity} × {itemsById[line.itemId]?.name ?? line.itemId}</li>)}</ul>
+        <Button variant="accent" loading={saving} disabled={!customers.some(c => c.id === pending.customerId)} onClick={save}>Retry same checkout</Button>
+      </>}
+      {checked !== null && <Button variant="secondary" disabled={saving} onClick={startNext}>
+        {checked ? 'Acknowledge and start next bill' : 'I checked the ledger · discard pending sale'}
+      </Button>}
+      <Button variant="ghost" to="/bills">Review bills</Button>
+    </section>
+  )
+
+  if (result) return <BillSaved result={result} customerId={result.bill.customerId} onNext={startNext} />
 
   return (
     <>

@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { Printer, ReceiptText } from 'lucide-react'
 
-import { localOtp } from '../auth/localOtp'
+import { otpEnabled } from '../auth/localOtp'
 import Button from '../../components/Button'
 import { TextField } from '../../components/Field'
 import LoyaltyCard from '../../components/LoyaltyCard'
@@ -158,9 +158,9 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
               <p className="font-medium">Show this private code to the customer</p>
               <p className="my-2 select-all font-mono text-lg">{claimCode.match(/.{4}/g).join(' ')}</p>
               <p className="text-sm">Enter it in My Loyalty within 15 minutes using the same mobile number.</p>
-              {localOtp && (
+              {otpEnabled && (
                 <a className="mt-2 block font-medium underline" target="_blank" rel="noopener noreferrer"
-                  href={'/join#' + claimCode}>Open mock welcome link in a new tab</a>
+                  href={'/join#' + claimCode}>Open welcome link in a new tab</a>
               )}
             </div>
           )}

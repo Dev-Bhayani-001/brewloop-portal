@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, KeyRound } from 'lucide-react'
 
-import { localOtp } from '../../features/auth/localOtp'
+import { otpEnabled } from '../../features/auth/localOtp'
 import AuthLayout from './AuthLayout'
 import Button from '../../components/Button'
 import { TextField } from '../../components/Field'
@@ -38,7 +38,7 @@ export default function LoginPage() {
       <h2 className="display-title text-[44px] leading-none">Welcome back</h2>
       <p className="mt-3 text-espresso-500 dark:text-cream-300/80">Sign in with the phone number or email your Brewloop admin set up for you.</p>
 
-      {localOtp && <Button to="/join" variant="secondary" className="mt-5 w-full">Customer · Sign in or claim a card with OTP</Button>}
+      {otpEnabled && <Button to="/join" variant="secondary" className="mt-5 w-full">Customer · Sign in or recover your wallet by OTP</Button>}
       <form onSubmit={handleSubmit} className="mt-8 space-y-4">
         <TextField
           label="Phone or email"
@@ -92,7 +92,7 @@ export default function LoginPage() {
       </form>
 
       <p className="mt-5 text-sm text-espresso-500 dark:text-cream-300/80">
-        Forgot your password? Ask your Brewloop admin to reset it — you'll get a new one-time password.
+        Staff password forgotten? Ask your Brewloop admin to reset it — you'll get a new one-time password.
       </p>
 
       {import.meta.env.DEV && (

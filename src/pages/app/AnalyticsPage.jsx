@@ -1,22 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { Repeat, ShoppingBag, Users, Wallet } from 'lucide-react'
 
-import { billingApi } from '../../services/apiClient'
-import { loadHistory } from '../../features/analytics/history'
+import { analyticsApi } from '../../services/apiClient'
 import PageHeader from '../../components/PageHeader'
 import SegmentedControl from '../../components/SegmentedControl'
 import StatTile from '../../components/StatTile'
 import UpgradePrompt from '../../components/UpgradePrompt'
 import { DailyBarChart, RankedBars, SplitBar } from '../../features/analytics/charts'
-import { computeAnalytics } from '../../features/analytics/computeAnalytics'
-import {
-  selectCustomers,
-  selectFeatures,
-  selectOffers,
-  selectRewards,
-} from '../../app/selectors'
+import { selectFeatures } from '../../app/selectors'
 import { formatCurrency, formatNumber, formatPercent, toDateInputValue } from '../../utils/format'
 
 const PRESETS = { 7: 'Last 7 days', 30: 'Last 30 days', 90: 'Last 90 days' }
@@ -50,34 +43,25 @@ export default function AnalyticsPage() {
   const features = useSelector(selectFeatures)
   const [history, setHistory] = useState(null)
   const [revision, setRevision] = useState(0)
-  const bills = history?.bills
+  const range = useDateRange()
+  const { from, to } = range
+  const valid = from && to && from <= to && Date.parse(to) - Date.parse(from) < 366 * 86400000
+  const key = [from, to, revision].join('/')
+  const current = history?.key === key ? history : null
+  const data = current?.data
   useEffect(() => {
-    if (!features.analytics) return
+    if (!features.analytics || !valid) return
     const controller = new AbortController()
     const { signal } = controller
-    loadHistory(billingApi.getBills, signal).then(rows => {
-      if (!signal.aborted) setHistory({ bills: rows })
-    }).catch(error => {
-      if (!signal.aborted) setHistory({ error: error instanceof RangeError
-        ? 'This pilot supports up to 2,500 receipts. See Bills for sales totals.'
-        : 'Could not verify the complete ledger. Try again.' })
+    analyticsApi.report(from, to, signal).then(data => {
+      if (!signal.aborted) setHistory({ key, data })
+    }).catch(() => {
+      if (!signal.aborted) setHistory({ key, error: 'Could not load the report.' })
     })
     return () => controller.abort()
-  }, [features.analytics, revision])
-  const customers = useSelector(selectCustomers)
-  const offers = useSelector(selectOffers)
-  const rewards = useSelector(selectRewards)
-  const range = useDateRange()
+  }, [features.analytics, valid, from, to, key])
   const [itemMetric, setItemMetric] = useState('quantity')
   const [customerMetric, setCustomerMetric] = useState('visits')
-
-  const data = useMemo(
-    () =>
-      bills && range.from && range.to && range.from <= range.to
-        ? computeAnalytics({ bills, customers, offers, rewards, from: range.from, to: range.to })
-        : null,
-    [bills, customers, offers, rewards, range.from, range.to],
-  )
 
   if (!features.analytics) {
     return (
@@ -141,14 +125,14 @@ export default function AnalyticsPage() {
         actions={rangeControls}
       />
 
-      {!history ? <p role="status">Checking receipts…</p> : history.error ? (
-        <div role="alert">{history.error} <button className="underline" onClick={() => {
+      {valid && !current ? <p role="status">Checking receipts…</p> : current?.error ? (
+        <div role="alert">{current.error} <button className="underline" onClick={() => {
           setHistory(null)
           setRevision(value => value + 1)
         }}>Retry</button></div>
       ) : !data ? (
         <div className="card p-10 text-center text-sm text-espresso-500">
-          {range.from && range.to ? 'The start date must be on or before the end date.' : 'Pick a start and end date.'}
+          {range.from && range.to ? 'Choose an ordered range of up to 366 days.' : 'Pick a start and end date.'}
         </div>
       ) : (
         <div className="space-y-6">
@@ -157,7 +141,7 @@ export default function AnalyticsPage() {
               tone="ink"
               label="Repeat customers"
               value={formatPercent(data.repeatShare)}
-              detail={`${data.repeatCount} of ${data.customersBilled} had 2+ bills`}
+              detail={`${data.repeatCount} of ${data.customersBilled} visited on 2+ days`}
               icon={Repeat}
             />
             <StatTile label="Customers billed" value={formatNumber(data.customersBilled)} icon={Users} />
@@ -223,7 +207,7 @@ export default function AnalyticsPage() {
                   value={customerMetric}
                   onChange={setCustomerMetric}
                   options={[
-                    { value: 'visits', label: 'Visits' },
+                    { value: 'visits', label: 'Bills' },
                     { value: 'spend', label: 'Spend' },
                   ]}
                 />
@@ -239,14 +223,14 @@ export default function AnalyticsPage() {
                       <Link to={`/customers/${row.customer.id}`} className="flex-1 truncate font-medium hover:underline">
                         {row.customer.name}
                       </Link>
-                      <span className="tabular w-16 text-right text-espresso-600">{row.visits} visits</span>
+                      <span className="tabular w-16 text-right text-espresso-600">{row.visits} bills</span>
                       <span className="tabular w-20 text-right font-medium">{formatCurrency(row.spend)}</span>
                     </li>
                   ))}
               </ol>
             </Panel>
 
-            <Panel title="Reward preview" description="Only includes customer records loaded this session. Counts may be incomplete.">
+            <Panel title="Offer performance" description="Rewards earned in this period and how many have since been redeemed. Cancelled rewards excluded.">
               <table className="w-full text-sm">
                 <thead className="text-left text-[12px] tracking-wide text-espresso-500 uppercase">
                   <tr>

@@ -49,6 +49,7 @@ export default function BusinessLayout() {
   const customers = useSelector(selectCustomers)
   const cardsByCustomer = useSelector(selectCardsByCustomer)
   const role = session?.role
+  const error = useSelector(state => state.customers.error)
 
   useEffect(() => {
     dispatch(fetchMenu())
@@ -109,6 +110,8 @@ export default function BusinessLayout() {
   )
 
   return (
+    <>
+    {error && <p role="alert" className="bg-roast-100 p-3 text-center text-espresso-900">{error} <button className="underline" onClick={() => dispatch(fetchCustomers())}>Retry</button></p>}
     <AppShell
       navigation={navigation}
       header={<BusinessHeader business={business} />}
@@ -116,5 +119,6 @@ export default function BusinessLayout() {
       commands={commands}
       searchPeople={searchPeople}
     />
+    </>
   )
 }

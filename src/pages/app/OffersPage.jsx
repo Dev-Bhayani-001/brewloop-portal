@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { CalendarRange, ChevronRight, Plus, Sparkles } from 'lucide-react'
@@ -8,7 +7,7 @@ import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
 import PageHeader from '../../components/PageHeader'
 import Switch from '../../components/Switch'
-import { selectLookups, selectOffers, selectRewards } from '../../app/selectors'
+import { selectLookups, selectOffers } from '../../app/selectors'
 import { describeRule, offerStatus } from '../../features/offers/offersEngine'
 import { offerToggled, toggleOfferThunk } from '../../features/offers/offersSlice'
 import { formatDate, formatPercent } from '../../utils/format'
@@ -16,20 +15,8 @@ import { formatDate, formatPercent } from '../../utils/format'
 export default function OffersPage() {
   const dispatch = useDispatch()
   const offers = useSelector(selectOffers)
-  const rewards = useSelector(selectRewards)
+  const statsByOffer = useSelector(state => state.customers.overview.offers)
   const lookups = useSelector(selectLookups)
-
-  const statsByOffer = useMemo(() => {
-    const stats = {}
-    rewards.forEach((reward) => {
-      const entry = (stats[reward.offerId] ??= { earned: 0, redeemed: 0, waiting: 0 })
-      if (reward.status === 'cancelled') return
-      entry.earned += 1
-      if (reward.status === 'redeemed') entry.redeemed += 1
-      if (reward.status === 'available') entry.waiting += 1
-    })
-    return stats
-  }, [rewards])
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { localOtp } from '../auth/localOtp'
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { QrCode } from 'lucide-react'
@@ -24,7 +25,7 @@ export default function JoinQr() {
         <div className="flex flex-col items-center gap-4 text-center">
           <QRCodeSVG value={link} size={220} marginSize={4} title={'Join ' + cafe.name} />
           <a className="font-semibold underline" href={link} target="_blank" rel="noopener noreferrer">Open registration in a new tab</a>
-          <p className="text-sm">Local test only. Use this computer to open the link.</p>
+          <p className="text-sm">{localOtp ? 'Local test only. Use this computer to open the link.' : 'Scan with your phone to register.'}</p>
         </div>
       </Modal>
     </>

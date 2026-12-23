@@ -1,3 +1,4 @@
+import { localOtp, otpPath } from '../../features/auth/localOtp'
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -25,7 +26,7 @@ export default function JoinPage() {
   useEffect(() => {
     if (!cafeId) return
     let current = true
-    apiClient('/local-otp/cafes/' + encodeURIComponent(cafeId))
+    apiClient(otpPath + '/cafes/' + encodeURIComponent(cafeId))
       .then((data) => { if (current) setCafe(data) })
       .catch(() => { if (current) setError('This café is unavailable. Ask for a new QR code.') })
     return () => { current = false }
@@ -50,7 +51,7 @@ export default function JoinPage() {
       if (!challenge) {
         const claimCode = card.replace(/[\s-]/g, '').toUpperCase()
         if (claimCode && !/^[A-F0-9]{16}$/.test(claimCode)) throw new Error('Enter all 16 characters of the card code.')
-        const result = await apiClient('/local-otp/request', {
+        const result = await apiClient(otpPath + '/request', {
           method: 'POST', body: { phone, cafeId, name: name.trim() || undefined, claimCode: claimCode || undefined },
         })
         setChallenge(result)
@@ -75,15 +76,15 @@ export default function JoinPage() {
       <p className="mt-3 text-sm">
         {challenge ? 'Enter the six digits for +91 ' + phone + '.' : cafeId
           ? 'Join free to collect stamps. Already a member? Use your usual number.'
-          : 'Sign in with your mobile number. For your first card, include the private code from the counter.'}
+          : 'Use your original mobile number to recover your existing wallet. For your first card, include the private code from the counter.'}
       </p>
       <form onSubmit={submit} className="mt-6 space-y-4">
         {challenge ? (
           <>
-            <div className="rounded-xl bg-cream-100 p-4 text-sm text-espresso-900">
+            {localOtp ? <div className="rounded-xl bg-cream-100 p-4 text-sm text-espresso-900">
               Local test OTP · <strong className="font-mono text-lg tracking-widest">{challenge.mockOtp}</strong>
               <p>Valid for five minutes. No SMS was sent.</p>
-            </div>
+            </div> : <p>Check your SMS. The code expires in five minutes.</p>}
             <TextField label="Six-digit OTP" required inputMode="numeric" autoComplete="one-time-code"
               pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
           </>
@@ -98,9 +99,10 @@ export default function JoinPage() {
               value={card} autoComplete="off" onChange={(e) => setCard(e.target.value)} />
           </>
         )}
+        {!localOtp && !challenge && <p className="text-sm">By requesting a code you agree to receive a verification SMS. Message rates may apply.</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <Button className="w-full cursor-pointer" variant="accent" type="submit" loading={pending}
-          disabled={Boolean(cafeId && !cafe)}>{challenge ? 'Verify and open wallet' : 'Get test OTP'}</Button>
+          disabled={Boolean(cafeId && !cafe)}>{challenge ? 'Verify and open wallet' : localOtp ? 'Get test OTP' : 'Send SMS code'}</Button>
         {challenge && <Button variant="ghost" className="w-full cursor-pointer" onClick={() => {
           setChallenge(null)
           setCode('')
