@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { Ban, ChevronDown, Plus, ReceiptText } from 'lucide-react'
@@ -11,15 +11,15 @@ import Modal from '../../components/Modal'
 import PageHeader from '../../components/PageHeader'
 import SearchInput from '../../components/SearchInput'
 import SegmentedControl from '../../components/SegmentedControl'
-import { selectBills, selectCustomers, selectSession } from '../../app/selectors'
+import { selectSession } from '../../app/selectors'
+import { billingApi } from '../../services/apiClient'
 import { voidBill } from '../../features/billing/billingThunks'
 import { toastShown } from '../../features/ui/uiSlice'
 import { formatCurrency, formatDateTime } from '../../utils/format'
 
-const RANGES = { today: 1, week: 7, month: 30, all: Infinity }
-const PAGE_SIZE = 25
+const RANGES = { today: 'today', week: '7days', month: '30days', all: 'all' }
 
-function VoidBillModal({ bill, customerName, onClose }) {
+function VoidBillModal({ bill, customerName, onClose, onSaved }) {
   const dispatch = useDispatch()
   const [reason, setReason] = useState('')
 
@@ -46,7 +46,7 @@ function VoidBillModal({ bill, customerName, onClose }) {
           : 'Offer progress has been reversed.',
       }),
     )
-    onClose()
+    onSaved()
   }
 
   return (
@@ -83,37 +83,41 @@ function VoidBillModal({ bill, customerName, onClose }) {
 }
 
 export default function BillsPage() {
-  const bills = useSelector(selectBills)
-  const customers = useSelector(selectCustomers)
-  const users = useSelector((state) => state.admin.users)
   const [range, setRange] = useState('week')
   const [query, setQuery] = useState('')
   const [expandedId, setExpandedId] = useState(null)
   const canVoid = useSelector(selectSession)?.role === 'manager'
   const [voiding, setVoiding] = useState(null)
-  const [visible, setVisible] = useState(PAGE_SIZE)
-  const [now] = useState(() => Date.now())
+  const [page, setPage] = useState(1)
+  const [revision, setRevision] = useState(0)
+  const [response, setResponse] = useState(null)
+  const key = JSON.stringify([range, query, page, revision])
+  const result = response?.key === key ? response.data : null
+  const failed = response?.key === key && response.failed
+  const refresh = () => setRevision((value) => value + 1)
 
-  const customersById = useMemo(() => Object.fromEntries(customers.map((c) => [c.id, c])), [customers])
-  const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users])
-
-  const filtered = useMemo(() => {
-    const cutoff = range === 'today' ? new Date(new Date(now).toDateString()).getTime() : now - RANGES[range] * 86400000
-    const text = query.trim().toLowerCase()
-    return bills
-      .filter((bill) => new Date(bill.createdAt).getTime() >= cutoff)
-      .filter((bill) => !text || customersById[bill.customerId]?.name.toLowerCase().includes(text))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  }, [bills, range, query, customersById, now])
-
-  const activeTotal = filtered.filter((bill) => bill.status === 'active').reduce((sum, bill) => sum + bill.total, 0)
+  useEffect(() => {
+    let current = true
+    const timer = setTimeout(async () => {
+      try {
+        const data = await billingApi.getBills({ filter: RANGES[range], search: query.trim(), page })
+        if (current) setResponse({ key, data })
+      } catch {
+        if (current) setResponse({ key, failed: true })
+      }
+    }, query ? 250 : 0)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [key, range, query, page])
 
   return (
     <>
       <PageHeader
         eyebrow="Counter"
         title="Bills"
-        description={`${filtered.length} bills · ${formatCurrency(activeTotal)} collected`}
+        description="Review sales, discounts and voids across the selected period."
         actions={
           <Button icon={Plus} to="/bills/new">
             New bill
@@ -126,7 +130,7 @@ export default function BillsPage() {
           value={range}
           onChange={(value) => {
             setRange(value)
-            setVisible(PAGE_SIZE)
+            setPage(1)
           }}
           options={[
             { value: 'today', label: 'Today' },
@@ -137,30 +141,50 @@ export default function BillsPage() {
         />
         <SearchInput
           className="md:w-72"
-          placeholder="Search by customer"
+          placeholder="Name, phone or bill ID"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { setQuery(event.target.value); setPage(1) }}
         />
       </div>
 
+      {result && (
+        <dl className="card mb-4 grid grid-cols-2 gap-5 p-5 sm:grid-cols-4">
+          {[
+            ['Net sales', formatCurrency(result.activeTotal)],
+            ['Active bills', result.activeCount],
+            ['Discounts', formatCurrency(result.discounts)],
+            ['Voided bills', result.total - result.activeCount],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-espresso-500">{label}</dt>
+              <dd className="tabular mt-1 text-2xl font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className="card overflow-hidden">
-        {filtered.length ? (
+        {failed ? (
+          <div role="alert" className="p-6">Bills could not load. <Button onClick={refresh}>Retry</Button></div>
+        ) : !result ? (
+          <p role="status" className="p-6">Loading bills…</p>
+        ) : result.items.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full md:min-w-[720px] text-left text-sm">
               <thead className="border-b border-cream-200 text-[11px] font-medium tracking-[0.12em] text-espresso-500 uppercase">
                 <tr>
                   <th className="w-8 px-3 py-3" />
-                  <th className="px-3 py-3 font-medium">When</th>
+                  <th className="hidden px-3 py-3 font-medium md:table-cell">When</th>
                   <th className="px-3 py-3 font-medium">Customer</th>
-                  <th className="px-3 py-3 font-medium">Items</th>
-                  <th className="px-3 py-3 font-medium">Recorded by</th>
+                  <th className="hidden px-3 py-3 font-medium md:table-cell">Items</th>
+                  <th className="hidden px-3 py-3 font-medium md:table-cell">Recorded by</th>
                   <th className="px-3 py-3 text-right font-medium">Total</th>
-                  <th className="px-5 py-3 text-right font-medium" />
+                  <th className="hidden px-5 py-3 text-right font-medium md:table-cell" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-cream-200">
-                {filtered.slice(0, visible).map((bill) => {
-                  const customer = customersById[bill.customerId]
+                {result.items.map((bill) => {
+                  const customer = bill.customer
+                  const units = (bill.lines || bill.items || []).reduce((sum, line) => sum + line.quantity, 0)
                   const expanded = expandedId === bill.id
                   const isVoid = bill.status === 'void'
                   return (
@@ -170,32 +194,35 @@ export default function BillsPage() {
                           <button
                             type="button"
                             onClick={() => setExpandedId(expanded ? null : bill.id)}
-                            className="rounded p-1 text-espresso-400 hover:bg-cream-100 hover:text-espresso-700"
+                            className="-mx-2 cursor-pointer rounded p-3 text-espresso-400 hover:bg-cream-100 hover:text-espresso-700"
                             aria-label={expanded ? 'Hide items' : 'Show items'}
                             aria-expanded={expanded}
                           >
                             <ChevronDown className={`size-4 transition ${expanded ? 'rotate-180' : ''}`} />
                           </button>
                         </td>
-                        <td className="px-3 py-3 whitespace-nowrap">{formatDateTime(bill.createdAt)}</td>
+                        <td className="hidden px-3 py-3 whitespace-nowrap md:table-cell">{formatDateTime(bill.createdAt)}</td>
                         <td className="px-3 py-3">
-                          <Link to={`/customers/${customer?.id}`} className="font-medium hover:underline">
-                            {customer?.name}
+                          <Link to={`/customers/${bill.customerId}`} className="font-medium wrap-anywhere hover:underline">
+                            {customer?.name || 'Customer'}
                           </Link>
+                          <div className="text-xs text-espresso-500 md:hidden">
+                            {formatDateTime(bill.createdAt)} {isVoid && '· Voided'}
+                          </div>
                         </td>
-                        <td className="max-w-[240px] truncate px-3 py-3 text-espresso-600">
-                          {(bill.lines || bill.items || []).reduce((sum, line) => sum + line.quantity, 0)} items
+                        <td className="hidden max-w-[240px] truncate md:table-cell px-3 py-3 text-espresso-600">
+                          {units} {units === 1 ? 'item' : 'items'}
                           {bill.discount > 0 && (
                             <Badge tone="success" className="ml-2">
                               Reward
                             </Badge>
                           )}
                         </td>
-                        <td className="px-3 py-3 text-espresso-600">{usersById[bill.createdBy]?.name.split(' ')[0]}</td>
+                        <td className="hidden px-3 py-3 text-espresso-600 md:table-cell">{bill.creator?.firstName || '—'}</td>
                         <td className={`tabular px-3 py-3 text-right font-semibold ${isVoid ? 'line-through' : ''}`}>
                           {formatCurrency(bill.total)}
                         </td>
-                        <td className="px-5 py-3 text-right">
+                        <td className="hidden px-5 py-3 text-right md:table-cell">
                           {isVoid ? (
                             <Badge tone="danger">Void</Badge>
                           ) : canVoid && (
@@ -209,6 +236,10 @@ export default function BillsPage() {
                         <tr className="bg-cream-50">
                           <td />
                           <td colSpan={6} className="px-3 pt-1 pb-4">
+                            <div className="mb-2 flex items-center justify-between md:hidden">
+                              <span>By {bill.creator?.firstName || '—'}</span>
+                              {!isVoid && canVoid && <Button variant="ghost" size="sm" onClick={() => setVoiding(bill)}>Void bill</Button>}
+                            </div>
                             <ul className="max-w-md space-y-1 text-[13px]">
                               {(bill.lines || bill.items || []).map((line) => (
                                 <li key={line.itemId || line.id || line.name} className="flex justify-between">
@@ -240,11 +271,11 @@ export default function BillsPage() {
         ) : (
           <EmptyState icon={ReceiptText} title="No bills in this period" />
         )}
-        {filtered.length > visible && (
-          <div className="border-t border-cream-200 p-3 text-center">
-            <Button variant="ghost" size="sm" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
-              Show more ({filtered.length - visible} left)
-            </Button>
+        {result?.totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-cream-200 p-3 text-sm">
+            <Button variant="secondary" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
+            <span>Page {page} of {result.totalPages} · {result.total} bills</span>
+            <Button variant="secondary" size="sm" disabled={page >= result.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
           </div>
         )}
       </div>
@@ -252,7 +283,8 @@ export default function BillsPage() {
       {voiding && (
         <VoidBillModal
           bill={voiding}
-          customerName={customersById[voiding.customerId]?.name}
+          customerName={voiding.customer?.name}
+          onSaved={() => { setVoiding(null); refresh() }}
           onClose={() => setVoiding(null)}
         />
       )}

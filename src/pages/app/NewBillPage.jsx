@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Gift, MessageSquare, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react'
@@ -226,6 +226,7 @@ export default function NewBillPage() {
   const { itemsById, categoriesById } = useSelector(selectLookups)
   const cart = useCart()
   const [rewardId, setRewardId] = useState(params.get('reward'))
+  const checkout = useRef(null)
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(null)
 
@@ -259,7 +260,12 @@ export default function NewBillPage() {
 
   const save = async () => {
     setSaving(true)
-    const action = await dispatch(recordBill({ customerId, lines: cart.lines, rewardId: selectedReward?.id }))
+    const order = { customerId, lines: cart.lines, rewardId: selectedReward?.id }
+    const signature = JSON.stringify(order)
+    if (checkout.current?.signature !== signature) {
+      checkout.current = { signature, id: crypto.randomUUID() }
+    }
+    const action = await dispatch(recordBill({ ...order, checkoutId: checkout.current.id }))
     setSaving(false)
     if (recordBill.fulfilled.match(action)) {
       setResult(action.payload)
@@ -269,6 +275,7 @@ export default function NewBillPage() {
   }
 
   const startNext = () => {
+    checkout.current = null
     setResult(null)
     cart.clear()
     setCustomer(null)

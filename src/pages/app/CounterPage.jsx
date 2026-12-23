@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Gift, IndianRupee, Plus, ReceiptText, UserPlus } from 'lucide-react'
 
+import { counterApi } from '../../services/apiClient'
 import Avatar from '../../components/Avatar'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
@@ -26,25 +27,29 @@ const greeting = () => {
   return 'Good evening'
 }
 
-function useTodayStats() {
-  const bills = useSelector(selectBills)
-  const customers = useSelector(selectCustomers)
-  const rewards = useSelector(selectRewards)
-
-  return useMemo(() => {
-    const today = new Date().toDateString()
-    const isToday = (iso) => new Date(iso).toDateString() === today
-    const todaysBills = bills.filter((bill) => bill.status === 'active' && isToday(bill.createdAt))
-    const todaysBillIds = new Set(todaysBills.map((bill) => bill.id))
-    return {
-      billCount: todaysBills.length,
-      revenue: todaysBills.reduce((sum, bill) => sum + bill.total, 0),
-      newCustomers: customers.filter((customer) => isToday(customer.createdAt)).length,
-      rewardsRedeemed: rewards.filter(
-        (reward) => reward.status === 'redeemed' && todaysBillIds.has(reward.redeemedBillId),
-      ).length,
+function useTodayStats(customers, bills) {
+  const [stats, setStats] = useState(null)
+  useEffect(() => {
+    let version = 0
+    async function refresh() {
+      const request = ++version
+      try {
+        const data = await counterApi.getTodayStats()
+        if (request === version) setStats(data)
+      } catch {
+        if (request === version) setStats(false)
+      }
     }
-  }, [bills, customers, rewards])
+    refresh()
+    window.addEventListener('focus', refresh)
+    const interval = window.setInterval(refresh, 60000)
+    return () => {
+      version++
+      window.removeEventListener('focus', refresh)
+      window.clearInterval(interval)
+    }
+  }, [customers, bills])
+  return stats
 }
 
 function SectionCard({ title, subtitle, action, children }) {
@@ -69,7 +74,8 @@ export default function CounterPage() {
   const rewards = useSelector(selectRewards)
   const offers = useSelector(selectOffers)
   const lookups = useSelector(selectLookups)
-  const stats = useTodayStats()
+  const stats = useTodayStats(customers, bills)
+  const placeholder = stats === false ? 'Unavailable' : '…'
   const hello = greeting()
 
   const customersById = useMemo(() => Object.fromEntries(customers.map((c) => [c.id, c])), [customers])
@@ -118,10 +124,10 @@ export default function CounterPage() {
       </section>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <StatTile label="Bills today" value={stats.billCount} icon={ReceiptText} />
-        <StatTile label="Sales today" value={formatCurrency(stats.revenue)} icon={IndianRupee} />
-        <StatTile label="New members" value={stats.newCustomers} icon={UserPlus} />
-        <StatTile tone="blush" label="Rewards redeemed" value={stats.rewardsRedeemed} icon={Gift} />
+        <StatTile label="Bills today" value={stats?.billCount ?? placeholder} icon={ReceiptText} />
+        <StatTile label="Sales today" value={stats ? formatCurrency(stats.revenue) : placeholder} icon={IndianRupee} />
+        <StatTile label="New members" value={stats?.newCustomers ?? placeholder} icon={UserPlus} />
+        <StatTile tone="blush" label="Rewards redeemed" value={stats?.redeemedRewards ?? placeholder} icon={Gift} />
       </section>
 
       <div className="grid gap-5 lg:grid-cols-5">

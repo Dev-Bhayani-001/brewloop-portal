@@ -20,6 +20,7 @@ const billingSlice = createSlice({
   reducers: {
     billAdded(state, action) {
       const b = action.payload
+      if (state.bills.some((bill) => bill.id === b.id)) return
       state.bills.unshift({
         ...b,
         lines: b.lines || b.items || [],
