@@ -1,6 +1,20 @@
-import { createSlice } from '@reduxjs/toolkit'
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { progressKey } from '../offers/offersEngine'
 import { fetchPortalData } from './portalThunks'
+
+import { customersApi } from '../../services/apiClient'
+
+export const fetchCustomerLoyalty = createAsyncThunk(
+  'loyalty/fetchCustomer',
+  async (customerId, { getState }) => {
+    const businessId = getState().auth.session?.businessId
+    const { stampProgress, rewards } = await customersApi.getCustomer(customerId)
+    if (!Array.isArray(stampProgress) || !Array.isArray(rewards)) {
+      throw new Error('Missing loyalty data')
+    }
+    return { customerId, businessId, stampProgress, rewards }
+  },
+)
 
 const loyaltySlice = createSlice({
   name: 'loyalty',
@@ -19,6 +33,19 @@ const loyaltySlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    builder.addCase(fetchCustomerLoyalty.fulfilled, (state, { payload }) => {
+      const { customerId, businessId, stampProgress, rewards } = payload
+      for (const [key, row] of Object.entries(state.progress)) {
+        if (row.customerId === customerId) delete state.progress[key]
+      }
+      for (const row of stampProgress) {
+        state.progress[progressKey(customerId, row.offerId)] = {
+          ...row, customerId, thresholdSnapshot: row.threshold,
+        }
+      }
+      state.rewards = state.rewards.filter((reward) => reward.customerId !== customerId)
+      state.rewards.push(...rewards.map((reward) => ({ ...reward, businessId, customerId })))
+    })
     builder.addCase(fetchPortalData.fulfilled, (state, action) => {
       if (!action.payload?.wallet) return
       for (const w of action.payload.wallet) {

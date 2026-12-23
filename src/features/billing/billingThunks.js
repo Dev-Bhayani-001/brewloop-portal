@@ -1,5 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import { billingApi } from '../../services/apiClient'
+import { fetchCustomerLoyalty } from '../loyalty/loyaltySlice'
 import { billAdded, billVoided } from './billingSlice'
 
 export const recordBill = createAsyncThunk(
@@ -30,6 +31,7 @@ export const voidBill = createAsyncThunk(
       throw new Error('Void was not confirmed')
     }
     dispatch(billVoided({ billId, reason, userId: getState().auth.session?.userId }))
+    if (result.bill.customerId) dispatch(fetchCustomerLoyalty(result.bill.customerId))
     return result
   },
 )
