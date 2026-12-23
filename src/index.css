@@ -490,3 +490,15 @@ html.dark .auth-scope button[type="submit"]:hover {
     transition-duration: 1ms !important;
   }
 }
+
+@media print {
+  html:has(.cafe-poster),
+  html:has(.cafe-poster) body {
+    min-height: 0;
+    background: white;
+    color-scheme: light;
+  }
+  .cafe-poster section {
+    break-inside: avoid;
+  }
+}

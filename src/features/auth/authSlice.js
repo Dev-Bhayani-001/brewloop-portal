@@ -2,6 +2,22 @@ import { otpPath } from './localOtp'
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { apiClient, authApi, clearToken, setToken } from '../../services/apiClient'
 
+export function acceptSession(res) {
+  setToken(res.accessToken)
+  const user = res.user
+  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email
+  return {
+    joinedCafeId: res.joinedCafeId,
+    userId: user.id,
+    role: user.role,
+    businessId: user.businessId,
+    customerId: user.customerId ?? null,
+    mustResetPassword: user.mustResetPassword,
+    user: { ...user, name },
+    accessToken: res.accessToken,
+  }
+}
+
 export const login = createAsyncThunk(
   'auth/login',
   async ({ identifier, password, challenge, code }, { rejectWithValue }) => {
@@ -9,19 +25,7 @@ export const login = createAsyncThunk(
       const res = challenge
         ? await apiClient(otpPath + '/verify', { method: 'POST', body: { challenge, code } })
         : await authApi.login(identifier, password)
-      setToken(res.accessToken)
-      const user = res.user
-      const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email
-      return {
-        joinedCafeId: res.joinedCafeId,
-        userId: user.id,
-        role: user.role,
-        businessId: user.businessId,
-        customerId: user.customerId ?? null,
-        mustResetPassword: user.mustResetPassword,
-        user: { ...user, name },
-        accessToken: res.accessToken,
-      }
+      return acceptSession(res)
     } catch (err) {
       return rejectWithValue(err.message || 'No account matches that phone or email.')
     }
@@ -80,6 +84,11 @@ const authSlice = createSlice({
   name: 'auth',
   initialState: { session: null, status: 'idle', error: null },
   reducers: {
+    cafeOpened(state, action) {
+      state.session = action.payload
+      state.status = 'idle'
+      state.error = null
+    },
     loggedOut(state) {
       clearToken()
       state.session = null
@@ -127,5 +136,5 @@ const authSlice = createSlice({
   },
 })
 
-export const { loggedOut, errorCleared } = authSlice.actions
+export const { cafeOpened, loggedOut, errorCleared } = authSlice.actions
 export default authSlice.reducer

@@ -1,5 +1,5 @@
 export default function BrandMark({ inverted = false, showWordmark = true, accent = '#c9734a' }) {
-  const ink = inverted ? '#fdfcfa' : '#171513'
+  const ink = inverted ? '#fdfcfa' : 'currentColor'
   return (
     <span className="inline-flex items-center gap-2">
       <svg viewBox="0 0 28 28" className="size-7" aria-hidden="true">

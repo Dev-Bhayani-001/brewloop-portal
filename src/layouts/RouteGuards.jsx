@@ -1,3 +1,4 @@
+import Welcome from '../pages/Welcome'
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -28,6 +29,7 @@ export function RequireAuth() {
     if (revoked) dispatch(loggedOut())
   }, [revoked, dispatch])
 
+  if (!session && location.pathname === '/') return <Welcome />
   if (!session || revoked) return <Navigate to="/login" replace state={{ from: location }} />
   if (session.mustResetPassword) return <Navigate to="/set-password" replace />
   return <Outlet />

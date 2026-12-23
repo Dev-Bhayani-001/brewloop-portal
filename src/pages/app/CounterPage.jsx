@@ -1,3 +1,4 @@
+import { otpEnabled } from '../../features/auth/localOtp'
 import { useEffect, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
@@ -115,6 +116,7 @@ export default function CounterPage() {
             >
               Add customer
             </Button>
+            {otpEnabled && user?.role === 'manager' && <Link to="/launch" className="self-center px-2 text-sm font-medium text-cream-50 underline underline-offset-4">Setup &amp; QR poster</Link>}
             <span className="ml-auto hidden items-center gap-1.5 self-center text-xs text-cream-300 sm:inline-flex">
               <kbd className="kbd">/</kbd> search here · <kbd className="kbd">⌘</kbd>
               <kbd className="kbd">K</kbd> anywhere

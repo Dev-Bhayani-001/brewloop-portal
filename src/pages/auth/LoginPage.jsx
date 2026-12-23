@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, KeyRound } from 'lucide-react'
 
-import { otpEnabled } from '../../features/auth/localOtp'
+import { otpEnabled, selfService } from '../../features/auth/localOtp'
 import AuthLayout from './AuthLayout'
 import Button from '../../components/Button'
 import { TextField } from '../../components/Field'
@@ -36,8 +36,9 @@ export default function LoginPage() {
   return (
     <AuthLayout>
       <h2 className="display-title text-[44px] leading-none">Welcome back</h2>
-      <p className="mt-3 text-espresso-500 dark:text-cream-300/80">Sign in with the phone number or email your Brewloop admin set up for you.</p>
+      <p className="mt-3 text-espresso-500 dark:text-cream-300/80">Sign in with your work email or phone number.</p>
 
+      {selfService && <Link to="/start" className="mt-4 inline-block font-medium underline underline-offset-4">New here? Set up your café</Link>}
       {otpEnabled && <Button to="/join" variant="secondary" className="mt-5 w-full">Customer · Sign in or recover your wallet by OTP</Button>}
       <form onSubmit={handleSubmit} className="mt-8 space-y-4">
         <TextField
