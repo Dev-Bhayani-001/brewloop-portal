@@ -8,7 +8,7 @@ const DAY = 86400000
 
 export function computeAnalytics({ bills, customers, offers, rewards, from, to }) {
   const fromTime = new Date(`${from}T00:00:00`).getTime()
-  const toTime = new Date(`${to}T23:59:59`).getTime()
+  const toTime = new Date(`${to}T23:59:59.999`).getTime()
   const activeBills = bills.filter((bill) => bill.status === 'active')
   const inRange = activeBills.filter((bill) => {
     const time = new Date(bill.createdAt).getTime()
@@ -70,6 +70,9 @@ export function computeAnalytics({ bills, customers, offers, rewards, from, to }
   })
 
   const customersById = Object.fromEntries(customers.map((customer) => [customer.id, customer]))
+  for (const bill of inRange) {
+    customersById[bill.customerId] ??= bill.customer ?? { id: bill.customerId, name: 'Customer' }
+  }
   const topCustomers = billedCustomerIds.map((id) => ({ customer: customersById[id], ...perCustomer[id] }))
 
   // Offer performance: rewards earned vs redeemed in the period.

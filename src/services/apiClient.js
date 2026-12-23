@@ -168,6 +168,7 @@ export const billingApi = {
   getBills: (query) => {
     const params = new URLSearchParams()
     if (query?.filter) params.append('filter', query.filter)
+    if (query?.limit) params.append('limit', query.limit)
     if (query?.search) params.append('search', query.search)
     if (query?.page) params.append('page', query.page)
     const qs = params.toString()
