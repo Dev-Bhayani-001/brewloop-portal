@@ -9,7 +9,11 @@ export const fetchPortalData = createAsyncThunk(
         portalApi.getWallet(),
         portalApi.getBills(),
       ])
-      return { wallet, bills }
+      // A missing café menu must not hide the other cards or receipts.
+      const menus = await Promise.allSettled(
+        wallet.map(({ business }) => portalApi.getCafeMenu(business.id)),
+      )
+      return { wallet, bills, menus: menus.filter((m) => m.status === 'fulfilled').map((m) => m.value) }
     } catch (err) {
       return rejectWithValue(err.message)
     }

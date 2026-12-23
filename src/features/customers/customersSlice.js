@@ -82,7 +82,9 @@ const customersSlice = createSlice({
         }
       })
       .addCase(createCustomerThunk.fulfilled, (state, action) => {
-        state.customers.unshift(action.payload)
+        const customer = { ...action.payload }
+        delete customer.claimCode
+        state.customers.unshift(customer)
         if (action.payload.card) {
           state.cards.unshift(action.payload.card)
         }
@@ -93,11 +95,12 @@ const customersSlice = createSlice({
       })
       .addCase(fetchPortalData.fulfilled, (state, action) => {
         if (!action.payload?.wallet) return
-        for (const w of action.payload.wallet) {
-          if (w.card && !state.cards.some((c) => c.id === w.card.id)) {
-            state.cards.push({ ...w.card, businessId: w.business?.id })
-          }
-        }
+        state.customers = action.payload.wallet.map((w) => ({
+          id: w.customerId, businessId: w.business.id, name: w.customerName,
+        }))
+        state.cards = action.payload.wallet.flatMap((w) =>
+          w.card ? [{ ...w.card, customerId: w.customerId, businessId: w.business.id }] : [],
+        )
       })
   },
 })

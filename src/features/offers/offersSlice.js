@@ -79,13 +79,9 @@ const offersSlice = createSlice({
       })
       .addCase(fetchPortalData.fulfilled, (state, action) => {
         if (!action.payload?.wallet) return
-        for (const w of action.payload.wallet) {
-          for (const o of w.offers || []) {
-            if (!state.offers.some((existing) => existing.id === o.id)) {
-              state.offers.push({ ...o, businessId: w.business?.id, active: true })
-            }
-          }
-        }
+        state.offers = action.payload.wallet.flatMap((w) =>
+          w.offers.map((o) => ({ ...o, businessId: w.business.id, active: true })),
+        )
       })
   },
 })

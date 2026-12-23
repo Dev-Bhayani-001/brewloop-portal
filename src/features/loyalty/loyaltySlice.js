@@ -48,11 +48,13 @@ const loyaltySlice = createSlice({
     })
     builder.addCase(fetchPortalData.fulfilled, (state, action) => {
       if (!action.payload?.wallet) return
+      state.progress = {}
+      state.rewards = []
       for (const w of action.payload.wallet) {
         for (const o of w.offers || []) {
-          if (w.card?.customerId) {
-            state.progress[progressKey(w.card.customerId, o.id)] = {
-              customerId: w.card.customerId,
+          if (w.customerId) {
+            state.progress[progressKey(w.customerId, o.id)] = {
+              customerId: w.customerId,
               offerId: o.id,
               count: o.currentStamps || 0,
               thresholdSnapshot: o.threshold,
@@ -64,7 +66,7 @@ const loyaltySlice = createSlice({
             state.rewards.push({
               id: r.id,
               businessId: w.business.id,
-              customerId: w.card?.customerId,
+              customerId: w.customerId,
               offerId: r.offerId,
               status: 'available',
               createdAt: r.earnedAt,

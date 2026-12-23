@@ -202,6 +202,7 @@ export const settingsApi = {
 }
 
 export const portalApi = {
+  claimCard: (code) => apiClient('/portal/wallet/claim', { method: 'POST', body: { code } }),
   getWallet: () => apiClient('/portal/wallet'),
   getBills: () => apiClient('/portal/bills'),
   getCafeMenu: (cafeId) => apiClient(`/portal/cafes/${cafeId}/menu`),

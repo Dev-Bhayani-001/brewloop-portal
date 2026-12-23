@@ -22,7 +22,7 @@ export function RequireAuth() {
     session &&
     (!user ||
       ['deactivated', 'locked'].includes(user.status) ||
-      (session.businessId && (!business || business.status !== 'active')))
+      (['manager', 'staff'].includes(session.role) && (!business || business.status !== 'active')))
 
   useEffect(() => {
     if (revoked) dispatch(loggedOut())

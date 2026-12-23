@@ -232,11 +232,7 @@ const adminSlice = createSlice({
       })
       .addCase(fetchPortalData.fulfilled, (state, action) => {
         if (!action.payload?.wallet) return
-        for (const w of action.payload.wallet) {
-          if (w.business && !state.businesses.some((b) => b.id === w.business.id)) {
-            state.businesses.push(w.business)
-          }
-        }
+        state.businesses = action.payload.wallet.map((w) => w.business)
       })
   },
 })

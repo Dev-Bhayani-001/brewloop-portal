@@ -50,47 +50,16 @@ export const selectCardsByCustomer = createSelector([selectCards], (cards) =>
   Object.fromEntries(cards.map((card) => [card.customerId, card])),
 )
 
-export const selectCurrentCustomer = createSelector(
-  [selectCurrentUser, selectCustomers, selectSession],
-  (user, customers, session) => {
-    if (!user && !session) return null
-    const customerId = user?.customerId ?? session?.customerId
-    if (customerId) {
-      const match = customers.find((c) => c.id === customerId)
-      if (match) return match
-    }
-    const cleanPhone = (p) => p?.replace(/\D/g, '').slice(-10)
-    return (
-      customers.find(
-        (c) =>
-          (user?.email && c.email?.toLowerCase() === user.email.toLowerCase()) ||
-          (user?.phone && cleanPhone(c.phone) === cleanPhone(user.phone)),
-      ) ?? null
-    )
-  },
-)
-
-/** All customer memberships for the signed-in user across all coffee shops */
+// Only memberships returned by the authenticated wallet API belong here.
 export const selectCustomerMemberships = createSelector(
-  [selectCurrentUser, selectSession, (state) => state.customers.customers, (state) => state.admin.businesses],
-  (user, session, allCustomers, businesses) => {
-    if (!user && !session) return []
-    const cleanPhone = (p) => p?.replace(/\D/g, '').slice(-10)
-    const userPhone = cleanPhone(user?.phone)
-    const userEmail = user?.email?.toLowerCase()
-
-    return allCustomers
-      .filter(
-        (c) =>
-          c.id === user?.customerId ||
-          (userEmail && c.email?.toLowerCase() === userEmail) ||
-          (userPhone && cleanPhone(c.phone) === userPhone),
-      )
-      .map((customer) => ({
-        customer,
-        business: businesses.find((b) => b.id === customer.businessId) ?? null,
-      }))
-  },
+  [selectSession, (state) => state.customers.customers, (state) => state.admin.businesses],
+  (session, customers, businesses) =>
+    session?.role === 'customer'
+      ? customers.map((customer) => ({
+          customer,
+          business: businesses.find((b) => b.id === customer.businessId) ?? null,
+        }))
+      : [],
 )
 
 /** All loyalty cards & per-café progress for the signed-in user across all coffee shops */

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { ChevronDown, HelpCircle, QrCode, RotateCcw } from 'lucide-react'
 
+import ClaimCard from '../../features/loyalty/ClaimCard'
 import EmptyState from '../../components/EmptyState'
 import CafeDirectory from '../../features/loyalty/CafeDirectory'
 import CafeCardModal from '../../features/loyalty/CafeCardModal'
@@ -186,11 +187,14 @@ export default function UserLoyaltyPage() {
 
   if (!activeEntry) {
     return (
-      <EmptyState
+      <>
+        <ClaimCard />
+        <EmptyState
         icon={HelpCircle}
         title="No loyalty cards found"
         description="You do not have any active café loyalty cards linked to this account yet."
-      />
+        />
+      </>
     )
   }
 
@@ -225,6 +229,7 @@ export default function UserLoyaltyPage() {
       />
 
       <RewardTickets entry={activeEntry} />
+      <ClaimCard />
 
       {cards.length > 1 && <CafeDirectory cards={cards} activeEntry={activeEntry} onSelect={handleTileSelect} />}
 

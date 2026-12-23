@@ -1,3 +1,4 @@
+import { fetchPortalData } from '../loyalty/portalThunks'
 import { createAsyncThunk, createSlice, nanoid } from '@reduxjs/toolkit'
 import { menuApi } from '../../services/apiClient'
 
@@ -128,6 +129,15 @@ const menuSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchPortalData.fulfilled, (state, action) => {
+        const menus = action.payload.menus || []
+        state.categories = menus.flatMap(({ business, categories }) =>
+          categories.map((row) => ({ ...row, businessId: business.id, active: true })),
+        )
+        state.items = menus.flatMap(({ business, items }) =>
+          items.map((row) => ({ ...row, businessId: business.id, active: true })),
+        )
+      })
       .addCase(fetchMenu.fulfilled, (state, action) => {
         state.categories = action.payload.categories
         state.items = action.payload.items

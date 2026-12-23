@@ -11,7 +11,6 @@ import { selectCardsByCustomer, selectCurrentBusiness, selectCustomers } from '.
 import { formatDate, toDateInputValue } from '../../utils/format'
 import { toastShown } from '../ui/uiSlice'
 import {
-  customerAdded,
   customerUpdated,
   createCustomerThunk,
   updateCustomerThunk,
@@ -100,6 +99,7 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
   const customers = useSelector(selectCustomers)
   const cardsByCustomer = useSelector(selectCardsByCustomer)
   const { form, errors, update, validate } = useCustomerForm({ ...EMPTY, phone: initialPhone })
+  const [claimCode, setClaimCode] = useState(null)
   const [createdId, setCreatedId] = useState(null)
 
   const created = customers.find((customer) => customer.id === createdId)
@@ -117,23 +117,11 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
           birthday: form.birthday || undefined,
         })
       ).unwrap()
+      setClaimCode(res.claimCode)
       setCreatedId(res.id)
       onCreated?.(res)
-    } catch {
-      const action = dispatch(
-        customerAdded({
-          cardPrefix: business?.cardPrefix || 'BL',
-          customer: {
-            businessId: business?.id,
-            name: form.name.trim().replace(/\s+/g, ' '),
-            phone: formatIndianPhone(form.phone),
-            email: form.email.trim().toLowerCase(),
-            birthday: form.birthday,
-          },
-        }),
-      )
-      setCreatedId(action.payload.customer.id)
-      onCreated?.(action.payload.customer)
+    } catch (error) {
+      dispatch(toastShown({ tone: 'error', title: 'Card not issued', description: String(error) }))
     }
   }
 
@@ -164,6 +152,13 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
         }
       >
         <div>
+          {claimCode && (
+            <div className="mb-4 rounded-xl bg-cream-100 p-4 text-espresso-900">
+              <p className="font-medium">Show this private code to the customer</p>
+              <p className="my-2 select-all font-mono text-lg">{claimCode.match(/.{4}/g).join(' ')}</p>
+              <p className="text-sm">Enter it in My Loyalty within 15 minutes using the same mobile number.</p>
+            </div>
+          )}
           <LoyaltyCard
             businessName={business.name}
             customerName={created.name}
