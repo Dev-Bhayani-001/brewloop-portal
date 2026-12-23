@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Command, LogOut, Menu as MenuIcon, RotateCcw, Search, X } from 'lucide-react'
+import { Command, LogOut, Menu as MenuIcon, Search, X } from 'lucide-react'
 
 import Avatar from '../components/Avatar'
 import BrandMark from '../components/BrandMark'
@@ -9,7 +9,6 @@ import CommandPalette from '../components/CommandPalette'
 import LegalFooter from '../components/LegalFooter'
 import ThemeToggle from '../components/ThemeToggle'
 import Toaster from '../components/Toaster'
-import { resetDemoData } from '../app/store'
 import { selectCurrentUser } from '../app/selectors'
 import { loggedOut } from '../features/auth/authSlice'
 import EditProfileModal from '../features/auth/EditProfileModal'
@@ -121,13 +120,6 @@ function SidebarContent({ navigation, header, onNavigate, onOpenPalette, minimal
           </button>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={resetDemoData}
-        className="mt-2 flex items-center justify-center gap-1.5 rounded-full py-1 text-[11px] text-espresso-400 hover:text-cream-300"
-      >
-        <RotateCcw className="size-3" /> Reset demo data
-      </button>
       {editingProfile && <EditProfileModal onClose={() => setEditingProfile(false)} />}
     </div>
   )

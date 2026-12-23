@@ -3,12 +3,12 @@ const API_BASE_URL =
 
 const TOKEN_KEY = 'brewloop_token'
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY)
+export const getToken = () => sessionStorage.getItem(TOKEN_KEY)
 export const setToken = (token) => {
-  if (token) localStorage.setItem(TOKEN_KEY, token)
-  else localStorage.removeItem(TOKEN_KEY)
+  if (token) sessionStorage.setItem(TOKEN_KEY, token)
+  else sessionStorage.removeItem(TOKEN_KEY)
 }
-export const clearToken = () => localStorage.removeItem(TOKEN_KEY)
+export const clearToken = () => sessionStorage.removeItem(TOKEN_KEY)
 
 export async function apiClient(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
@@ -31,10 +31,6 @@ export async function apiClient(endpoint, options = {}) {
 
   const response = await fetch(url, config)
 
-  if (response.status === 204) {
-    return null
-  }
-
   let data
   const text = await response.text()
   try {
@@ -42,6 +38,9 @@ export async function apiClient(endpoint, options = {}) {
   } catch {
     data = { message: text }
   }
+
+  // Ignore late responses from a previous operator on a shared till.
+  if (token !== getToken()) throw new Error('Session changed')
 
   if (!response.ok) {
     const errorMsg =

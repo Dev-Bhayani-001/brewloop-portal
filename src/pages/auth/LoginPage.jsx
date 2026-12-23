@@ -93,24 +93,26 @@ export default function LoginPage() {
         Forgot your password? Ask your Brewloop admin to reset it — you'll get a new one-time password.
       </p>
 
-      <div className="mt-8 border-t border-cream-200 pt-5 dark:border-white/10">
-        <p className="eyebrow flex items-center gap-1.5">
-          <KeyRound className="size-3" /> Try a demo account
-        </p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {DEMO_ACCOUNTS.map((account) => (
-            <button
-              key={account.identifier}
-              type="button"
-              title={account.identifier}
-              onClick={() => fillDemo(account)}
-              className="rounded-full px-3 py-1.5 text-[13px] font-medium text-espresso-700 ring-1 ring-espresso-900/10 transition-colors hover:text-espresso-900 hover:ring-espresso-900/30 dark:text-cream-200 dark:ring-white/15 dark:hover:text-cream-50 dark:hover:ring-white/35"
-            >
-              {account.label}
-            </button>
-          ))}
+      {import.meta.env.DEV && (
+        <div className="mt-8 border-t border-cream-200 pt-5 dark:border-white/10">
+          <p className="eyebrow flex items-center gap-1.5">
+            <KeyRound className="size-3" /> Try a demo account
+          </p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {DEMO_ACCOUNTS.map((account) => (
+              <button
+                key={account.identifier}
+                type="button"
+                title={account.identifier}
+                onClick={() => fillDemo(account)}
+                className="rounded-full px-3 py-1.5 text-[13px] font-medium text-espresso-700 ring-1 ring-espresso-900/10 transition-colors hover:text-espresso-900 hover:ring-espresso-900/30 dark:text-cream-200 dark:ring-white/15 dark:hover:text-cream-50 dark:hover:ring-white/35"
+              >
+                {account.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </AuthLayout>
   )
 }
