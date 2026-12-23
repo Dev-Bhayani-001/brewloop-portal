@@ -90,6 +90,7 @@ export default function LoginPage() {
           .
         </p>
       </form>
+      <Link to="/demo" className="mt-5 block text-center text-sm font-medium underline underline-offset-4">Café owner? Estimate your break-even visits</Link>
 
       <p className="mt-5 text-sm text-espresso-500 dark:text-cream-300/80">
         Forgot your password? Ask your Brewloop admin to reset it — you'll get a new one-time password.

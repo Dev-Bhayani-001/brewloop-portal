@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
+import OwnerDemo from './pages/OwnerDemo'
 import AdminLayout from './layouts/AdminLayout'
 import BusinessLayout from './layouts/BusinessLayout'
 import { RequireAuth, RequireCapability, RequireRole } from './layouts/RouteGuards'
@@ -32,6 +33,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/demo" element={<OwnerDemo />} />
         {localOtp && <Route path="/join/:cafeId?" element={<JoinPage />} />}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/set-password" element={<SetPasswordPage />} />
