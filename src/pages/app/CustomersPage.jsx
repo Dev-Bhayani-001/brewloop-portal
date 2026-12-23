@@ -10,6 +10,8 @@ import EmptyState from '../../components/EmptyState'
 import PageHeader from '../../components/PageHeader'
 import SearchInput from '../../components/SearchInput'
 import SegmentedControl from '../../components/SegmentedControl'
+import JoinQr from '../../features/customers/JoinQr'
+import { localOtp } from '../../features/auth/localOtp'
 import AddCustomerModal from '../../features/customers/AddCustomerModal'
 import { matchesCustomer } from '../../hooks/useCustomerSearch'
 import {
@@ -82,9 +84,12 @@ export default function CustomersPage() {
         title="Customers"
         description="Everyone holding a loyalty card here."
         actions={
-          <Button variant="accent" icon={UserPlus} onClick={() => setAdding(true)}>
-            Add customer
-          </Button>
+          <>
+            {localOtp && <JoinQr />}
+            <Button variant="accent" icon={UserPlus} onClick={() => setAdding(true)}>
+              Add customer
+            </Button>
+          </>
         }
       />
 

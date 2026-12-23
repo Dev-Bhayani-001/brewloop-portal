@@ -17,6 +17,8 @@ import MenuPage from './pages/app/MenuPage'
 import NewBillPage from './pages/app/NewBillPage'
 import OfferEditorPage from './pages/app/OfferEditorPage'
 import OffersPage from './pages/app/OffersPage'
+import JoinPage from './pages/auth/JoinPage'
+import { localOtp } from './features/auth/localOtp'
 import LoginPage from './pages/auth/LoginPage'
 import SetPasswordPage from './pages/auth/SetPasswordPage'
 import PrivacyPage from './pages/legal/PrivacyPage'
@@ -30,6 +32,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {localOtp && <Route path="/join/:cafeId?" element={<JoinPage />} />}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/set-password" element={<SetPasswordPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />

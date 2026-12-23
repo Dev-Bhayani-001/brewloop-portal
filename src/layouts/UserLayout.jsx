@@ -14,6 +14,10 @@ export default function UserLayout() {
 
   useEffect(() => {
     dispatch(fetchPortalData())
+    // Pick up a new QR enrollment or a sale made in another tab.
+    const refresh = () => dispatch(fetchPortalData())
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
   }, [dispatch])
 
   const navigation = [

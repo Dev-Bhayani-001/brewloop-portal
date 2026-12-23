@@ -55,6 +55,10 @@ export default function BusinessLayout() {
     dispatch(fetchCustomers())
     dispatch(fetchOffers())
     dispatch(fetchBills())
+    // Pick up a new QR enrollment or a sale made in another tab.
+    const refresh = () => dispatch(fetchCustomers())
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
   }, [dispatch])
 
   const counter = [

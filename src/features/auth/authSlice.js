@@ -1,15 +1,18 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
-import { authApi, clearToken, setToken } from '../../services/apiClient'
+import { apiClient, authApi, clearToken, setToken } from '../../services/apiClient'
 
 export const login = createAsyncThunk(
   'auth/login',
-  async ({ identifier, password }, { rejectWithValue }) => {
+  async ({ identifier, password, challenge, code }, { rejectWithValue }) => {
     try {
-      const res = await authApi.login(identifier, password)
+      const res = challenge
+        ? await apiClient('/local-otp/verify', { method: 'POST', body: { challenge, code } })
+        : await authApi.login(identifier, password)
       setToken(res.accessToken)
       const user = res.user
       const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email
       return {
+        joinedCafeId: res.joinedCafeId,
         userId: user.id,
         role: user.role,
         businessId: user.businessId,

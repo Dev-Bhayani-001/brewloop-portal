@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import Button from '../../components/Button'
+import { TextField } from '../../components/Field'
+import { login } from '../../features/auth/authSlice'
+import { activeCafeSelected } from '../../features/ui/uiSlice'
+import { apiClient } from '../../services/apiClient'
+import AuthLayout from './AuthLayout'
+
+export default function JoinPage() {
+  const { cafeId } = useParams()
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const session = useSelector((state) => state.auth.session)
+  const [cafe, setCafe] = useState(null)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [card, setCard] = useState(() => window.location.hash.slice(1))
+  const [challenge, setChallenge] = useState(null)
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    if (!cafeId) return
+    let current = true
+    apiClient('/local-otp/cafes/' + encodeURIComponent(cafeId))
+      .then((data) => { if (current) setCafe(data) })
+      .catch(() => { if (current) setError('This café is unavailable. Ask for a new QR code.') })
+    return () => { current = false }
+  }, [cafeId])
+
+  if (session) {
+    return (
+      <AuthLayout>
+        <h1 className="display-title text-4xl">Already signed in</h1>
+        <p className="my-5">Sign out before verifying a mobile number, or open this link in a private window.</p>
+        <Button to={session.role === 'customer' ? '/portal/loyalty' : '/'}>Back to my account</Button>
+      </AuthLayout>
+    )
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (pending) return
+    setPending(true)
+    setError('')
+    try {
+      if (!challenge) {
+        const claimCode = card.replace(/[\s-]/g, '').toUpperCase()
+        if (claimCode && !/^[A-F0-9]{16}$/.test(claimCode)) throw new Error('Enter all 16 characters of the card code.')
+        const result = await apiClient('/local-otp/request', {
+          method: 'POST', body: { phone, cafeId, name: name.trim() || undefined, claimCode: claimCode || undefined },
+        })
+        setChallenge(result)
+      } else {
+        const result = await dispatch(login({ challenge: challenge.challenge, code })).unwrap()
+        dispatch(activeCafeSelected(result.joinedCafeId ?? null))
+        navigate('/portal/loyalty', { replace: true })
+      }
+    } catch (err) {
+      setError(err.message || String(err))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <AuthLayout>
+      <p className="eyebrow mb-3">{cafe ? cafe.city : 'BrewLoop loyalty'}</p>
+      <h1 className="display-title text-[40px] leading-tight">
+        {challenge ? 'Verify your mobile' : cafeId ? cafe?.name || 'Join this café' : 'Open your wallet'}
+      </h1>
+      <p className="mt-3 text-sm">
+        {challenge ? 'Enter the six digits for +91 ' + phone + '.' : cafeId
+          ? 'Join free to collect stamps. Already a member? Use your usual number.'
+          : 'Sign in with your mobile number. For your first card, include the private code from the counter.'}
+      </p>
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        {challenge ? (
+          <>
+            <div className="rounded-xl bg-cream-100 p-4 text-sm text-espresso-900">
+              Local test OTP · <strong className="font-mono text-lg tracking-widest">{challenge.mockOtp}</strong>
+              <p>Valid for five minutes. No SMS was sent.</p>
+            </div>
+            <TextField label="Six-digit OTP" required inputMode="numeric" autoComplete="one-time-code"
+              pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
+          </>
+        ) : (
+          <>
+            {cafeId && <TextField label="Full name" autoComplete="name" required minLength={2} maxLength={100}
+              value={name} onChange={(e) => setName(e.target.value)} />}
+            <TextField label="Mobile number" prefix="+91" required type="tel" inputMode="numeric"
+              autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} placeholder="10 digits"
+              value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <TextField label="Card code" hint="Only for a new card issued by staff. Valid for 15 minutes."
+              value={card} autoComplete="off" onChange={(e) => setCard(e.target.value)} />
+          </>
+        )}
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <Button className="w-full cursor-pointer" variant="accent" type="submit" loading={pending}
+          disabled={Boolean(cafeId && !cafe)}>{challenge ? 'Verify and open wallet' : 'Get test OTP'}</Button>
+        {challenge && <Button variant="ghost" className="w-full cursor-pointer" onClick={() => {
+          setChallenge(null)
+          setCode('')
+          setError('')
+        }}>Change details or request another code</Button>}
+      </form>
+      <Link className="mt-5 inline-block text-sm underline" to="/login">Back to sign in</Link>
+    </AuthLayout>
+  )
+}
