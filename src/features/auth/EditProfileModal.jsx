@@ -20,7 +20,7 @@ export default function EditProfileModal({ onClose }) {
   const users = useSelector((state) => state.admin.users)
   // Loyalty cards are matched to customers by phone and email, so changing them would lose
   // the customer's cards or expose someone else's.
-  const contactLocked = user.role === 'customer'
+  const contactLocked = user.role !== 'platform_admin'
   const photoInputRef = useRef(null)
   const [form, setForm] = useState({
     name: user.name,
@@ -79,7 +79,7 @@ export default function EditProfileModal({ onClose }) {
       title="Edit profile"
       description={
         contactLocked
-          ? 'Your mobile and email are linked to your loyalty cards, so they can’t be changed here.'
+          ? 'Your sign-in details are managed separately. Contact your administrator to change them.'
           : 'You log in with your mobile or email, so any change applies to your next login.'
       }
       footer={

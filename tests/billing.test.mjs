@@ -4,7 +4,7 @@ import { configureStore } from '@reduxjs/toolkit'
 import { createServer } from 'vite'
 
 test('only confirmed billing operations change the ledger', async (t) => {
-  const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, configFile: false })
+  const vite = await createServer({ cacheDir: 'node_modules/.vite-test-billing', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, ws: false }, configFile: false })
   t.after(() => vite.close())
   const load = (path) => vite.ssrLoadModule('/src/' + path + '.js')
   const { billingApi } = await load('services/apiClient')

@@ -6,12 +6,13 @@ import App from './App.jsx'
 import { store } from './app/store'
 import { ThemeProvider } from './context/ThemeContext'
 import { getToken } from './services/apiClient'
-import { restoreSession } from './features/auth/authSlice'
+import { loggedOut, restoreSession } from './features/auth/authSlice'
 import './index.css'
 
 // Retire the previous demo session. Never hydrate café records from disk.
 localStorage.removeItem('brewloop_token')
 localStorage.removeItem('brewloop-demo-v6')
+window.addEventListener('brewloop-session-ended', () => store.dispatch(loggedOut()))
 if (getToken()) await store.dispatch(restoreSession())
 
 createRoot(document.getElementById('root')).render(

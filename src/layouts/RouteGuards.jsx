@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
-import { selectCurrentBusiness, selectCurrentUser, selectSession } from '../app/selectors'
+import { selectCurrentBusiness, selectCurrentUser, selectMayBill, selectSession } from '../app/selectors'
 import { loggedOut } from '../features/auth/authSlice'
 import { can, homeFor } from '../utils/permissions'
 
@@ -44,8 +44,9 @@ export function RequireRole({ roles }) {
 
 /** Role capability gate (UI layer). The API enforces the same rule. */
 export function RequireCapability({ capability }) {
+  const mayBill = useSelector(selectMayBill)
   const session = useSelector(selectSession)
   if (!session) return <Navigate to="/login" replace />
-  if (!can(session.role, capability)) return <Navigate to="/" replace />
+  if (!can(session.role, capability) || (capability === 'billing' && !mayBill)) return <Navigate to="/" replace />
   return <Outlet />
 }

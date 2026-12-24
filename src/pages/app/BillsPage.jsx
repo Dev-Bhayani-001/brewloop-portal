@@ -11,7 +11,7 @@ import Modal from '../../components/Modal'
 import PageHeader from '../../components/PageHeader'
 import SearchInput from '../../components/SearchInput'
 import SegmentedControl from '../../components/SegmentedControl'
-import { selectSession } from '../../app/selectors'
+import { selectSession, selectMayBill } from '../../app/selectors'
 import { billingApi } from '../../services/apiClient'
 import { voidBill } from '../../features/billing/billingThunks'
 import { toastShown } from '../../features/ui/uiSlice'
@@ -86,6 +86,7 @@ export default function BillsPage() {
   const [range, setRange] = useState('week')
   const [query, setQuery] = useState('')
   const [expandedId, setExpandedId] = useState(null)
+  const mayBill = useSelector(selectMayBill)
   const canVoid = useSelector(selectSession)?.role === 'manager'
   const [voiding, setVoiding] = useState(null)
   const [page, setPage] = useState(1)
@@ -118,7 +119,7 @@ export default function BillsPage() {
         eyebrow="Counter"
         title="Bills"
         description="Review sales, discounts and voids across the selected period."
-        actions={
+        actions={mayBill &&
           <Button icon={Plus} to="/bills/new">
             New bill
           </Button>

@@ -8,6 +8,10 @@ import { getPlan, getPlanFeatures } from '../utils/planFeatures'
 import { rankCafes, toneForIndex } from '../features/loyalty/loyaltyPresentation'
 import { isOfferLive, progressKey } from '../features/offers/offersEngine'
 
+export const selectMayBill = state => {
+  const session = state.auth.session
+  return session?.role === 'manager' || (session?.role === 'staff' && session.user?.canBill !== false)
+}
 export const selectSession = (state) => state.auth.session
 const selectUsers = (state) => state.admin.users
 const selectBusinesses = (state) => state.admin.businesses

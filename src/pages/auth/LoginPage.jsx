@@ -1,3 +1,4 @@
+import { localMail } from '../../features/auth/access'
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, Navigate } from 'react-router-dom'
@@ -93,7 +94,8 @@ export default function LoginPage() {
       </form>
 
       <p className="mt-5 text-sm text-espresso-500 dark:text-cream-300/80">
-        Staff password forgotten? Ask your Brewloop admin to reset it — you'll get a new one-time password.
+        <Link to="/account/recover" className="font-medium underline underline-offset-4">Forgot your password?</Link>
+        {localMail && <Link to="/inbox" className="ml-4 underline">Local inbox</Link>}
       </p>
 
       {import.meta.env.DEV && (

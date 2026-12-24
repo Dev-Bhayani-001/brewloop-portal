@@ -25,6 +25,7 @@ import Modal from '../../components/Modal'
 import StampProgress from '../../components/StampProgress'
 import {
   selectSession,
+  selectMayBill,
   selectCurrentBusiness,
   selectLookups,
   selectOffers,
@@ -68,7 +69,10 @@ export default function CustomerDetailPage() {
   const business = useSelector(selectCurrentBusiness)
   const offers = useSelector(selectOffers)
   const lookups = useSelector(selectLookups)
-  const manager = useSelector(selectSession)?.role === 'manager'
+  const session = useSelector(selectSession)
+  const manager = session?.role === 'manager'
+  const mayEdit = manager || session?.user?.canEditCustomers !== false
+  const mayBill = useSelector(selectMayBill)
   const [cursor, setCursor] = useState(null)
   const page = cursor?.id === customerId ? cursor.page : 1
   const [response, setResponse] = useState(null)
@@ -131,15 +135,15 @@ export default function CustomerDetailPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {manager && <ClaimReplacement key={customer.id} id={customer.id} />}
-          <Button variant="ghost" icon={Pencil} onClick={() => setEditing(true)}>
+          {mayEdit && <Button variant="ghost" icon={Pencil} onClick={() => setEditing(true)}>
             Edit
-          </Button>
+          </Button>}
           <Button variant="secondary" icon={CreditCard} onClick={() => setShowCard(true)}>
             Card
           </Button>
-          <Button variant="accent" icon={ReceiptText} to={`/bills/new?customer=${customer.id}`}>
+          {mayBill && <Button variant="accent" icon={ReceiptText} to={`/bills/new?customer=${customer.id}`}>
             New bill
-          </Button>
+          </Button>}
         </div>
       </header>
 
@@ -157,9 +161,9 @@ export default function CustomerDetailPage() {
                 {availableRewards.map((reward) => describeReward(offersById[reward.offerId], lookups)).join(' · ')}
               </p>
             </div>
-            <Button variant="primary" to={`/bills/new?customer=${customer.id}&reward=${availableRewards[0].id}`}>
+            {mayBill && <Button variant="primary" to={`/bills/new?customer=${customer.id}&reward=${availableRewards[0].id}`}>
               Redeem on a bill
-            </Button>
+            </Button>}
           </div>
         </section>
       )}
@@ -275,7 +279,7 @@ export default function CustomerDetailPage() {
         </aside>
       </div>
 
-      {editing && <EditCustomerModal customer={customer} onClose={() => setEditing(false)} />}
+      {mayEdit && editing && <EditCustomerModal customer={customer} onClose={() => setEditing(false)} />}
       <Modal
         open={showCard}
         onClose={() => setShowCard(false)}

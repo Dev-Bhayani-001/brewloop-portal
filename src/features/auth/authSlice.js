@@ -51,7 +51,8 @@ export const changeOwnPassword = createAsyncThunk(
   'auth/changeOwnPassword',
   async ({ currentPassword, newPassword }, { rejectWithValue }) => {
     try {
-      await authApi.changePassword(currentPassword, newPassword)
+      const result = await authApi.changePassword(currentPassword, newPassword)
+      if (result.accessToken) setToken(result.accessToken)
       return true
     } catch (err) {
       return rejectWithValue(err.message || 'Your current password is incorrect.')
@@ -84,6 +85,14 @@ const authSlice = createSlice({
   name: 'auth',
   initialState: { session: null, status: 'idle', error: null },
   reducers: {
+    accessUpdated(state, { payload }) {
+      const session = state.session
+      if (session?.userId === payload.id) {
+        session.user.canBill = payload.canBill
+        session.user.canEditCustomers = payload.canEditCustomers
+        session.user.emailVerified = payload.emailVerified
+      }
+    },
     cafeOpened(state, action) {
       state.session = action.payload
       state.status = 'idle'
@@ -136,5 +145,5 @@ const authSlice = createSlice({
   },
 })
 
-export const { cafeOpened, loggedOut, errorCleared } = authSlice.actions
+export const { accessUpdated, cafeOpened, loggedOut, errorCleared } = authSlice.actions
 export default authSlice.reducer

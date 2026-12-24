@@ -12,6 +12,7 @@ import StatTile from '../../components/StatTile'
 import CustomerLookup from '../../features/counter/CustomerLookup'
 import {
   selectBills,
+  selectMayBill,
   selectCurrentUser,
   selectCustomers,
   selectLookups,
@@ -69,6 +70,7 @@ function SectionCard({ title, subtitle, action, children }) {
 }
 
 export default function CounterPage() {
+  const mayBill = useSelector(selectMayBill)
   const user = useSelector(selectCurrentUser)
   const customers = useSelector(selectCustomers)
   const bills = useSelector(selectBills)
@@ -105,9 +107,9 @@ export default function CounterPage() {
             <CustomerLookup />
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Button variant="accent" size="sm" icon={Plus} to="/bills/new">
+            {mayBill && <Button variant="accent" size="sm" icon={Plus} to="/bills/new">
               New bill
-            </Button>
+            </Button>}
             <Button
               size="sm"
               icon={UserPlus}
@@ -116,6 +118,7 @@ export default function CounterPage() {
             >
               Add customer
             </Button>
+            <Link to="/team" className="self-center px-2 text-sm text-cream-50 underline underline-offset-4">{user?.role === 'manager' ? 'Team & access' : 'My access'}</Link>
             {otpEnabled && user?.role === 'manager' && <Link to="/launch" className="self-center px-2 text-sm font-medium text-cream-50 underline underline-offset-4">Setup &amp; QR poster</Link>}
             <span className="ml-auto hidden items-center gap-1.5 self-center text-xs text-cream-300 sm:inline-flex">
               <kbd className="kbd">/</kbd> search here · <kbd className="kbd">⌘</kbd>
@@ -218,7 +221,7 @@ export default function CounterPage() {
                 icon={ReceiptText}
                 title="No bills yet"
                 description="Your first sale of the day shows up here."
-                action={
+                action={mayBill &&
                   <Button variant="accent" icon={Plus} to="/bills/new">
                     New bill
                   </Button>

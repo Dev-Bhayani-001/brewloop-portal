@@ -8,7 +8,7 @@ import Button from '../../components/Button'
 import { TextField } from '../../components/Field'
 import LoyaltyCard from '../../components/LoyaltyCard'
 import Modal from '../../components/Modal'
-import { selectCardsByCustomer, selectCurrentBusiness, selectCustomers } from '../../app/selectors'
+import { selectMayBill, selectCardsByCustomer, selectCurrentBusiness, selectCustomers } from '../../app/selectors'
 import { formatDate, toDateInputValue } from '../../utils/format'
 import { toastShown } from '../ui/uiSlice'
 import {
@@ -96,6 +96,7 @@ function useCustomerForm(initial, excludeId) {
 export default function AddCustomerModal({ open, onClose, initialPhone = '', onCreated }) {
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const mayBill = useSelector(selectMayBill)
   const business = useSelector(selectCurrentBusiness)
   const customers = useSelector(selectCustomers)
   const cardsByCustomer = useSelector(selectCardsByCustomer)
@@ -139,7 +140,7 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
             <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
               Print
             </Button>
-            <Button
+            {mayBill && <Button
               variant="accent"
               icon={ReceiptText}
               onClick={() => {
@@ -148,7 +149,7 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
               }}
             >
               Start a bill
-            </Button>
+            </Button>}
           </>
         }
       >

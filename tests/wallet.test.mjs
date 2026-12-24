@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createServer } from 'vite'
 
 test('wallet uses linked memberships and replaces old balances on refresh', async (t) => {
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false, hmr: false } })
+  const vite = await createServer({ cacheDir: 'node_modules/.vite-test-wallet', optimizeDeps: { noDiscovery: true }, configFile: false, server: { middlewareMode: true, ws: false, hmr: false } })
   t.after(() => vite.close())
   const load = (name) => vite.ssrLoadModule('/src/' + name + '.js')
   const { store } = await load('app/store')

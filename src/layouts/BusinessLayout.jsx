@@ -1,3 +1,5 @@
+import { authApi } from '../services/apiClient'
+import { accessUpdated } from '../features/auth/authSlice'
 import { useCallback, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import {
@@ -21,6 +23,7 @@ import {
   selectCustomers,
   selectFeatures,
   selectSession,
+  selectMayBill,
 } from '../app/selectors'
 import { matchesCustomer } from '../hooks/useCustomerSearch'
 import { can } from '../utils/permissions'
@@ -48,6 +51,7 @@ export default function BusinessLayout() {
   const features = useSelector(selectFeatures)
   const customers = useSelector(selectCustomers)
   const cardsByCustomer = useSelector(selectCardsByCustomer)
+  const mayBill = useSelector(selectMayBill)
   const role = session?.role
   const error = useSelector(state => state.customers.error)
 
@@ -57,9 +61,11 @@ export default function BusinessLayout() {
     dispatch(fetchOffers())
     dispatch(fetchBills())
     // Pick up a new QR enrollment or a sale made in another tab.
-    const refresh = () => dispatch(fetchCustomers())
+    const updateAccess = () => authApi.getMe().then(user => dispatch(accessUpdated(user))).catch(() => {})
+    const timer = setInterval(updateAccess, 30000)
+    const refresh = () => { updateAccess(); dispatch(fetchCustomers()) }
     window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
+    return () => { clearInterval(timer); window.removeEventListener('focus', refresh) }
   }, [dispatch])
 
   const counter = [
@@ -69,26 +75,28 @@ export default function BusinessLayout() {
     { to: '/bills', label: 'Bills', icon: ReceiptText, end: true },
   ]
 
+  const team = { to: '/team', label: role === 'manager' ? 'Team & access' : 'My access', icon: UserPlus }
   const manage = [
+    team,
     can(role, 'menu') && { to: '/menu', label: 'Menu', icon: Coffee },
     can(role, 'offers') && { to: '/offers', label: 'Offers', icon: Sparkles },
     can(role, 'analytics') && { to: '/analytics', label: 'Analytics', icon: BarChart3, locked: !features.analytics },
     can(role, 'settings') && { to: '/settings', label: 'Business', icon: Settings },
   ].filter(Boolean)
 
-  const navigation = [{ title: 'Counter', items: counter }]
+  const navigation = [{ title: 'Counter', items: counter.filter(item => mayBill || item.to !== '/bills/new') }]
   if (manage.length) navigation.push({ title: 'Manage', items: manage })
 
   const mobileTabs = [
     counter[0],
     counter[2],
-    { ...counter[1], primary: true },
+    mayBill ? { ...counter[1], primary: true } : team,
     counter[3],
     { action: 'palette', label: 'Search', icon: Search },
   ]
 
   const commands = [
-    { to: '/bills/new', label: 'Start a new bill', icon: Plus, keywords: 'bill sale checkout' },
+    mayBill && { to: '/bills/new', label: 'Start a new bill', icon: Plus, keywords: 'bill sale checkout' },
     { to: '/customers?add=1', label: 'Add a customer', icon: UserPlus, keywords: 'new member card' },
     ...counter.filter((item) => item.to !== '/bills/new').map((item) => ({ ...item, label: `Go to ${item.label}` })),
     ...manage.map((item) => ({ ...item, label: `Go to ${item.label}` })),

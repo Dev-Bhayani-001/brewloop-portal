@@ -78,6 +78,7 @@ export default function LaunchPage() {
           <div className="flex flex-wrap gap-3">
             <Button icon={UserPlus} variant="accent" to="/customers?add=1">Add customer</Button>
             <Button variant="secondary" to="/offers">View rewards</Button>
+            <Button variant="secondary" to="/team">Verify email &amp; invite staff</Button>
           </div>
         </section>
         <section className="min-w-0 text-center">

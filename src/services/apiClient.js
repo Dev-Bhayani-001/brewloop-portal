@@ -12,7 +12,8 @@ export const clearToken = () => sessionStorage.removeItem(TOKEN_KEY)
 
 export async function apiClient(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
-  const token = getToken()
+  const { anonymous, ...request } = options
+  const token = anonymous ? null : getToken()
 
   const headers = {
     'Content-Type': 'application/json',
@@ -21,7 +22,7 @@ export async function apiClient(endpoint, options = {}) {
   }
 
   const config = {
-    ...options,
+    ...request,
     headers,
   }
 
@@ -40,7 +41,11 @@ export async function apiClient(endpoint, options = {}) {
   }
 
   // Ignore late responses from a previous operator on a shared till.
-  if (token !== getToken()) throw new Error('Session changed')
+  if (!anonymous && token !== getToken()) throw new Error('Session changed')
+
+  if (token && (response.status === 401 || ['ACCOUNT_LOCKED', 'ACCOUNT_DEACTIVATED'].includes(data?.error?.code))) {
+    window.dispatchEvent(new Event('brewloop-session-ended'))
+  }
 
   if (!response.ok) {
     const errorMsg =

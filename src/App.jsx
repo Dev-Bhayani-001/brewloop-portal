@@ -1,3 +1,4 @@
+import { localMail } from './features/auth/access'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
@@ -8,6 +9,9 @@ import { otpEnabled, selfService } from './features/auth/localOtp'
 
 import UserLayout from './layouts/UserLayout'
 
+const TeamPage = lazy(() => import('./pages/app/TeamPage'))
+const AccountLink = lazy(() => import('./pages/auth/AccountLink'))
+const LocalInbox = import.meta.env.DEV ? lazy(() => import('./pages/auth/LocalInbox')) : null
 const AdminBusinessDetailPage = lazy(() => import('./pages/admin/AdminBusinessDetailPage'))
 const AdminBusinessesPage = lazy(() => import('./pages/admin/AdminBusinessesPage'))
 const AdminMembersPage = lazy(() => import('./pages/admin/AdminMembersPage'))
@@ -41,6 +45,8 @@ export default function App() {
           <Route path="/demo" element={<OwnerDemo />} />
           {selfService && <Route path="/start" element={<StartCafe />} />}
           {otpEnabled && <Route path="/join/:cafeId?" element={<JoinPage />} />}
+          <Route path="/account/:kind" element={<AccountLink />} />
+          {localMail && <Route path="/inbox" element={<LocalInbox />} />}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/set-password" element={<SetPasswordPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
@@ -76,7 +82,10 @@ export default function App() {
                 <Route path="customers" element={<CustomersPage />} />
                 <Route path="customers/:customerId" element={<CustomerDetailPage />} />
                 <Route path="bills" element={<BillsPage />} />
-                <Route path="bills/new" element={<NewBillPage />} />
+                <Route path="team" element={<TeamPage />} />
+                <Route element={<RequireCapability capability="billing" />}>
+                  <Route path="bills/new" element={<NewBillPage />} />
+                </Route>
 
                 <Route element={<RequireCapability capability="menu" />}>
                   <Route path="menu" element={<MenuPage />} />
