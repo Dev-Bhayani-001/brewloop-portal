@@ -249,7 +249,7 @@ export default function CustomerDetailPage() {
 
         <aside className="space-y-6">
           <LoyaltyCard
-            businessName={business.name}
+            business={business}
             customerName={customer.name}
             cardNumber={card.cardNumber}
             memberSince={formatDate(customer.createdAt)}
@@ -292,7 +292,7 @@ export default function CustomerDetailPage() {
         }
       >
         <LoyaltyCard
-          businessName={business.name}
+          business={business}
           customerName={customer.name}
           cardNumber={card.cardNumber}
           memberSince={formatDate(customer.createdAt)}

@@ -9,6 +9,7 @@ import { otpEnabled, selfService } from './features/auth/localOtp'
 
 import UserLayout from './layouts/UserLayout'
 
+const RetentionPage = lazy(() => import('./pages/app/RetentionPage'))
 const TeamPage = lazy(() => import('./pages/app/TeamPage'))
 const AccountLink = lazy(() => import('./pages/auth/AccountLink'))
 const LocalInbox = import.meta.env.DEV ? lazy(() => import('./pages/auth/LocalInbox')) : null
@@ -99,6 +100,7 @@ export default function App() {
                   <Route path="analytics" element={<AnalyticsPage />} />
                 </Route>
                 <Route element={<RequireCapability capability="settings" />}>
+                  <Route path="retention" element={<RetentionPage />} />
                   <Route path="settings" element={<BusinessSettingsPage />} />
                 </Route>
               </Route>

@@ -1,3 +1,4 @@
+import { cafeTone } from '../utils/brand'
 /**
  * Business-scoped selectors. Every list is filtered by the signed-in user's
  * businessId — the API must apply the same filter server-side.
@@ -23,7 +24,7 @@ export const selectCurrentUser = createSelector([selectSession, selectUsers], (s
 export const selectCurrentBusiness = createSelector(
   [selectSession, selectBusinesses],
   (session, businesses) =>
-    businesses.find((business) => business.id === session?.businessId) ?? session?.user?.business ?? null,
+    session?.user?.business ?? businesses.find((business) => business.id === session?.businessId) ?? null,
 )
 
 export const selectPlan = createSelector([selectCurrentBusiness], (business) => getPlan(business?.plan))
@@ -123,13 +124,13 @@ export const selectCustomerCards = createSelector(
 )
 
 /**
- * The customer's wallet, best café first. Tone comes from membership order so a café
+ * The customer's wallet, best café first. Default tone comes from membership order so a café
  * keeps its colour when the ranking changes. With nothing selected, opens on the top card.
  */
 export const selectWallet = createSelector(
   [selectCustomerCards, (state) => state.ui.activeCafeId],
   (cards, activeCafeId) => {
-    const ranked = rankCafes(cards.map((entry, index) => ({ ...entry, tone: toneForIndex(index) })))
+    const ranked = rankCafes(cards.map((entry, index) => ({ ...entry, tone: cafeTone(entry.business, toneForIndex(index)) })))
     return {
       cards: ranked,
       activeEntry: ranked.find((entry) => entry.business?.id === activeCafeId) ?? ranked[0] ?? null,

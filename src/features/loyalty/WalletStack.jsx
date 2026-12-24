@@ -1,3 +1,4 @@
+import CafeLogo from '../../components/CafeLogo'
 import { useRef } from 'react'
 import { QrCode } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -34,10 +35,12 @@ function PassFront({ business, customer, card }) {
       <div className="pass-sheen absolute inset-0" />
 
       <div className="flex items-start justify-between gap-3">
-        <p className="display-title truncate text-[26px] leading-[1.2] text-cream-50 sm:text-[30px]">{business?.name}</p>
-        <span className="shrink-0 pt-1 text-[11px] tracking-[0.14em] text-cream-200 uppercase">{business?.city}</span>
+        <CafeLogo cafe={business} className="size-8" />
+        <p className="display-title flex-1 truncate text-[26px] leading-[1.2] text-cream-50 sm:text-[30px]">{business?.name}</p>
+        <span className="hidden max-w-1/3 truncate pt-1 sm:block text-[11px] tracking-[0.14em] text-cream-200 uppercase">{business?.city}</span>
       </div>
 
+      <p className="truncate text-xs text-cream-100">{business?.tagline}</p>
       <div className="relative flex items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="truncate text-[15px] font-medium">{customer?.name}</p>
@@ -58,8 +61,8 @@ function PassBack({ business, card }) {
       {card && <QRCodeSVG value={card.cardNumber} size={176} fgColor="#171513" bgColor="#fdfcfa" level="M" className="h-full w-auto shrink-0" />}
       <div className="min-w-0">
         <p className="text-[10px] font-medium tracking-[0.16em] text-[#77716a] uppercase">Show to barista</p>
-        <p className="mt-1 font-display text-[22px] leading-tight sm:text-[26px]">{business?.name}</p>
-        <p className="tabular mt-2 font-mono text-xs tracking-[0.08em] text-[#57524c]">{card?.cardNumber}</p>
+        <p className="mt-1 font-display line-clamp-2 text-[20px] leading-tight wrap-anywhere sm:text-[26px]">{business?.name}</p>
+        <p className="tabular mt-2 font-mono text-xs tracking-[0.08em] wrap-anywhere text-[#57524c]">{card?.cardNumber}</p>
       </div>
     </div>
   )

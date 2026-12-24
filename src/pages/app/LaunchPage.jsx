@@ -1,3 +1,5 @@
+import CafeLogo from '../../components/CafeLogo'
+import { cafeTone } from '../../utils/brand'
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
@@ -82,8 +84,10 @@ export default function LaunchPage() {
           </div>
         </section>
         <section className="min-w-0 text-center">
-          <div className="rounded-[2rem] bg-[#203f35] px-5 py-9 text-cream-50 print:rounded-none print:border print:bg-white print:py-16 print:text-black">
+          <div className={cafeTone(cafe, 'tone-moss') + " rounded-[2rem] bg-[var(--tone-from)] px-5 py-9 text-cream-50 print:rounded-none print:border print:bg-white print:py-16 print:text-black"}>
+            <CafeLogo cafe={cafe} className="mx-auto mb-3 size-16" />
             <p className="text-sm tracking-[.16em] uppercase wrap-anywhere">{cafe.name}</p>
+            {cafe.tagline && <p className="mt-1 text-sm wrap-anywhere text-[var(--tone-ink)] print:text-black">{cafe.tagline}</p>}
             <h2 className="mt-4 font-display text-5xl">{reward ? <>Buy {reward.goal}, <em>get one free.</em></> : <>Join our <em>regulars club.</em></>}</h2>
             {reward && <p className="mt-3 text-lg wrap-anywhere">{reward.drink} · One stamp per drink</p>}
             <a href={link} target="_blank" rel="noopener noreferrer" className="mx-auto my-6 block w-fit rounded-2xl bg-white p-2">
@@ -94,6 +98,7 @@ export default function LaunchPage() {
             {localOtp && <p className="mt-2 text-xs">Local preview only · Open on this computer</p>}
           </div>
           <div className="mt-4 flex flex-wrap justify-center gap-2 print:hidden">
+            <Button variant="secondary" to="/settings">Edit branding</Button>
             <Button icon={Printer} variant="secondary" onClick={() => window.print()}>Print poster</Button>
             <Button icon={Copy} variant="secondary" onClick={copy}>Copy link</Button>
           </div>

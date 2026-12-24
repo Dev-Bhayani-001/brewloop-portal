@@ -30,10 +30,11 @@ const SEGMENTS = {
   all: () => true,
   rewards: (row) => row.rewards > 0,
   regulars: (row) => row.visits >= REGULAR_VISITS,
-  lapsed: (row, now) => row.lastVisit && (now - new Date(row.lastVisit).getTime()) / 86400000 > LAPSED_DAYS,
+  lapsed: (row) => row.daysAway != null && row.daysAway >= LAPSED_DAYS,
 }
 
 export default function CustomersPage() {
+  const manager = useSelector(state => state.auth.session?.role === 'manager')
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const customers = useSelector(selectCustomers)
@@ -43,7 +44,6 @@ export default function CustomersPage() {
   const [query, setQuery] = useState('')
   const [segment, setSegment] = useState(params.get('filter') ?? 'all')
   const [visible, setVisible] = useState(PAGE_SIZE)
-  const [now] = useState(() => Date.now())
   const adding = params.get('add') === '1'
 
   const setAdding = (open) => {
@@ -59,6 +59,7 @@ export default function CustomersPage() {
         .map((customer) => ({
           customer,
           card: cards[customer.id],
+          daysAway: stats[customer.id]?.daysAway,
           visits: stats[customer.id]?.visits ?? 0,
           spend: stats[customer.id]?.spend ?? 0,
           lastVisit: stats[customer.id]?.lastVisit ?? null,
@@ -71,10 +72,10 @@ export default function CustomersPage() {
 
   const filtered = rows.filter(
     (row) =>
-      (SEGMENTS[segment] ?? SEGMENTS.all)(row, now) && (!query.trim() || matchesCustomer(row.customer, row.card, query)),
+      (SEGMENTS[segment] ?? SEGMENTS.all)(row) && (!query.trim() || matchesCustomer(row.customer, row.card, query)),
   )
   const counts = Object.fromEntries(
-    Object.entries(SEGMENTS).map(([key, test]) => [key, rows.filter((row) => test(row, now)).length]),
+    Object.entries(SEGMENTS).map(([key, test]) => [key, rows.filter((row) => test(row)).length]),
   )
 
   return (
@@ -85,6 +86,7 @@ export default function CustomersPage() {
         description="Everyone holding a loyalty card here."
         actions={
           <>
+            {manager && <Button to="/retention" variant="secondary">Retention</Button>}
             {otpEnabled && <JoinQr />}
             <Button variant="accent" icon={UserPlus} onClick={() => setAdding(true)}>
               Add customer

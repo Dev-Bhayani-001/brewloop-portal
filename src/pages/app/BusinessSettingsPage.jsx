@@ -1,13 +1,12 @@
+import { Link } from 'react-router-dom'
+import BrandEditor from '../../features/loyalty/BrandEditor'
 import { useSelector } from 'react-redux'
 import { Check, MessageSquare, Minus } from 'lucide-react'
 
-import Avatar from '../../components/Avatar'
-import Badge from '../../components/Badge'
 import PageHeader from '../../components/PageHeader'
 import PlanBadge from '../../components/PlanBadge'
 import { selectCurrentBusiness, selectPlan, selectSmsUsageThisMonth } from '../../app/selectors'
 import { FEATURE_ROWS, PLAN_ORDER, PLANS } from '../../utils/planFeatures'
-import { MEMBER_STATUS_TONE, ROLE_LABELS } from '../../utils/permissions'
 import { formatNumber } from '../../utils/format'
 
 function SmsUsage({ used, allowance }) {
@@ -40,12 +39,12 @@ export default function BusinessSettingsPage() {
   const business = useSelector(selectCurrentBusiness)
   const plan = useSelector(selectPlan)
   const smsUsed = useSelector(selectSmsUsageThisMonth)
-  const members = useSelector((state) => state.admin.users.filter((user) => user.businessId === business.id))
 
   return (
     <>
       <PageHeader eyebrow="Manage" title={business.name} description={`${business.city} · Card prefix ${business.cardPrefix}`} />
 
+      <BrandEditor key={business.id} business={business} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <section className="card overflow-hidden">
@@ -96,27 +95,7 @@ export default function BusinessSettingsPage() {
             </div>
           </section>
 
-          <section className="card">
-            <header className="border-b border-cream-200 px-5 py-4 sm:px-6">
-              <h2 className="display-title text-[22px] leading-tight">Team</h2>
-              <p className="text-[13px] text-espresso-500">New members are added by the Brewloop admin.</p>
-            </header>
-            <ul className="divide-y divide-cream-200">
-              {members.map((member) => (
-                <li key={member.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
-                  <Avatar name={member.name} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{member.name}</p>
-                    <p className="truncate text-[13px] text-espresso-500">
-                      {member.phone} · {member.email}
-                    </p>
-                  </div>
-                  <span className="hidden text-[13px] text-espresso-600 sm:inline">{ROLE_LABELS[member.role]}</span>
-                  <Badge tone={MEMBER_STATUS_TONE[member.status]}>{member.status}</Badge>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Link className="card block p-5 font-medium" to="/team">Invite staff and manage permissions →</Link>
         </div>
 
         <aside className="space-y-6">

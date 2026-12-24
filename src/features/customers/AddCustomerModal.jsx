@@ -166,7 +166,7 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
             </div>
           )}
           <LoyaltyCard
-            businessName={business.name}
+            business={business}
             customerName={created.name}
             cardNumber={card.cardNumber}
             memberSince={formatDate(created.createdAt)}

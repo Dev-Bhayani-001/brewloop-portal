@@ -85,9 +85,18 @@ const authSlice = createSlice({
   name: 'auth',
   initialState: { session: null, status: 'idle', error: null },
   reducers: {
+    brandSaved(state, { payload }) {
+      const business = state.session?.user?.business
+      if (business?.id === payload.id) {
+        business.tone = payload.tone
+        business.tagline = payload.tagline
+        business.logoUrl = payload.logoUrl
+      }
+    },
     accessUpdated(state, { payload }) {
       const session = state.session
       if (session?.userId === payload.id) {
+        if (payload.business) session.user.business = payload.business
         session.user.canBill = payload.canBill
         session.user.canEditCustomers = payload.canEditCustomers
         session.user.emailVerified = payload.emailVerified
@@ -145,5 +154,5 @@ const authSlice = createSlice({
   },
 })
 
-export const { accessUpdated, cafeOpened, loggedOut, errorCleared } = authSlice.actions
+export const { brandSaved, accessUpdated, cafeOpened, loggedOut, errorCleared } = authSlice.actions
 export default authSlice.reducer

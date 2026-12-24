@@ -502,3 +502,22 @@ html.dark .auth-scope button[type="submit"]:hover {
     break-inside: avoid;
   }
 }
+
+.tone-ocean {
+  --tone-from: #123248;
+  --tone-to: #06111e;
+  --tone-glow: #358db0;
+  --tone-ink: #a8e3ff;
+}
+.tone-berry {
+  --tone-from: #451a29;
+  --tone-to: #1a0810;
+  --tone-glow: #ba4768;
+  --tone-ink: #ffb4c2;
+}
+.tone-plum {
+  --tone-from: #362144;
+  --tone-to: #140b20;
+  --tone-glow: #8a63bc;
+  --tone-ink: #dec4ff;
+}

@@ -231,7 +231,7 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
                 key="palette"
                 type="button"
                 onClick={() => setPaletteOpen(true)}
-                className="flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-espresso-500"
+                className="flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-espresso-500 dark:text-cream-300"
               >
                 <tab.icon className="size-5" strokeWidth={1.75} />
                 {tab.label}
@@ -241,7 +241,7 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
                 key={tab.to}
                 to={tab.to}
                 aria-label={tab.label}
-                className="flex size-12 items-center justify-center rounded-full bg-espresso-900 text-cream-50 shadow-soft transition active:scale-95"
+                className="flex size-12 items-center justify-center rounded-full bg-espresso-900 text-cream-50 shadow-soft transition active:scale-95 dark:bg-roast-600"
               >
                 <tab.icon className="size-5" strokeWidth={2} />
               </NavLink>
@@ -252,7 +252,7 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
                 end={tab.end}
                 className={({ isActive }) =>
                   `flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition ${
-                    isActive ? 'text-espresso-900' : 'text-espresso-400'
+                    isActive ? 'text-espresso-900 dark:text-cream-50' : 'text-espresso-500 dark:text-cream-300'
                   }`
                 }
               >

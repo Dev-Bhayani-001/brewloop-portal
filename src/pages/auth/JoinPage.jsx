@@ -1,3 +1,5 @@
+import CafeLogo from '../../components/CafeLogo'
+import { cafeTone } from '../../utils/brand'
 import { localOtp, otpPath } from '../../features/auth/localOtp'
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -69,6 +71,10 @@ export default function JoinPage() {
 
   return (
     <AuthLayout>
+      {cafe && <div className={cafeTone(cafe) + ' wallet-surface mb-5 flex items-center gap-3 rounded-2xl p-4 text-cream-50'}>
+        <CafeLogo cafe={cafe} />
+        <p className="text-sm wrap-anywhere">{cafe.tagline || 'Your loyalty card at ' + cafe.name}</p>
+      </div>}
       <p className="eyebrow mb-3">{cafe ? cafe.city : 'BrewLoop loyalty'}</p>
       <h1 className="display-title text-[40px] leading-tight">
         {challenge ? 'Verify your mobile' : cafeId ? cafe?.name || 'Join this café' : 'Open your wallet'}

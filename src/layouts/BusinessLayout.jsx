@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import {
   BarChart3,
   Coffee,
+  Heart,
   Home,
   Plus,
   ReceiptText,
@@ -78,10 +79,11 @@ export default function BusinessLayout() {
   const team = { to: '/team', label: role === 'manager' ? 'Team & access' : 'My access', icon: UserPlus }
   const manage = [
     team,
+    role === 'manager' && { to: '/retention', label: 'Retention', icon: Heart },
     can(role, 'menu') && { to: '/menu', label: 'Menu', icon: Coffee },
     can(role, 'offers') && { to: '/offers', label: 'Offers', icon: Sparkles },
     can(role, 'analytics') && { to: '/analytics', label: 'Analytics', icon: BarChart3, locked: !features.analytics },
-    can(role, 'settings') && { to: '/settings', label: 'Business', icon: Settings },
+    can(role, 'settings') && { to: '/settings', label: 'Business & branding', icon: Settings },
   ].filter(Boolean)
 
   const navigation = [{ title: 'Counter', items: counter.filter(item => mayBill || item.to !== '/bills/new') }]

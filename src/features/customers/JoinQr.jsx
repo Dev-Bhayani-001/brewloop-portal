@@ -1,3 +1,5 @@
+import CafeLogo from '../../components/CafeLogo'
+import { cafeTone } from '../../utils/brand'
 import { localOtp } from '../auth/localOtp'
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -23,6 +25,11 @@ export default function JoinQr() {
       }} size="sm" title={cafe.name}
         description="Join free and collect stamps with your first order.">
         <div className="flex flex-col items-center gap-4 text-center">
+          {(cafe.logoUrl || cafe.tagline) && (
+            <div className={cafeTone(cafe) + ' wallet-surface flex w-full items-center justify-center gap-3 rounded-xl p-3 text-sm wrap-anywhere text-cream-50'}>
+              <CafeLogo cafe={cafe} />{cafe.tagline}
+            </div>
+          )}
           <QRCodeSVG value={link} size={220} marginSize={4} title={'Join ' + cafe.name} />
           <a className="font-semibold underline" href={link} target="_blank" rel="noopener noreferrer">Open registration in a new tab</a>
           <p className="text-sm">{localOtp ? 'Local test only. Use this computer to open the link.' : 'Scan with your phone to register.'}</p>
