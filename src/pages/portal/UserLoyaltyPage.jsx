@@ -1,3 +1,4 @@
+import MarketingChoice from '../../features/loyalty/MarketingChoice'
 import { useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { ChevronDown, HelpCircle, QrCode, RotateCcw } from 'lucide-react'
@@ -234,6 +235,7 @@ export default function UserLoyaltyPage() {
       {cards.length > 1 && <CafeDirectory cards={cards} activeEntry={activeEntry} onSelect={handleTileSelect} />}
 
       <HowToEarn entry={activeEntry} />
+      <MarketingChoice key={activeEntry.customer.id} entry={activeEntry} />
 
       <CafeCardModal
         entry={modalEntry}

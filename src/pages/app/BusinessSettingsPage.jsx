@@ -5,40 +5,11 @@ import { Check, MessageSquare, Minus } from 'lucide-react'
 
 import PageHeader from '../../components/PageHeader'
 import PlanBadge from '../../components/PlanBadge'
-import { selectCurrentBusiness, selectPlan, selectSmsUsageThisMonth } from '../../app/selectors'
+import { selectCurrentBusiness, selectPlan } from '../../app/selectors'
 import { FEATURE_ROWS, PLAN_ORDER, PLANS } from '../../utils/planFeatures'
-import { formatNumber } from '../../utils/format'
-
-function SmsUsage({ used, allowance }) {
-  const ratio = Math.min(1, used / allowance)
-  const resetDate = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1)
-  return (
-    <section className="card p-5 sm:p-6">
-      <div className="flex items-center gap-2">
-        <MessageSquare className="size-4 text-espresso-500" />
-        <h2 className="display-title text-[22px] leading-tight">SMS this month</h2>
-      </div>
-      <p className="tabular mt-3 display-title text-3xl">
-        {formatNumber(used)} <span className="text-lg font-normal text-espresso-500">/ {formatNumber(allowance)}</span>
-      </p>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-cream-200">
-        <div
-          className={`h-full rounded-full ${ratio > 0.9 ? 'bg-red-600' : 'bg-espresso-900'}`}
-          style={{ width: `${ratio * 100}%` }}
-        />
-      </div>
-      <p className="mt-2 text-[13px] text-espresso-500">
-        Used for reward alerts and card links. Resets on{' '}
-        {resetDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}.
-      </p>
-    </section>
-  )
-}
-
 export default function BusinessSettingsPage() {
   const business = useSelector(selectCurrentBusiness)
   const plan = useSelector(selectPlan)
-  const smsUsed = useSelector(selectSmsUsageThisMonth)
 
   return (
     <>
@@ -99,16 +70,11 @@ export default function BusinessSettingsPage() {
         </div>
 
         <aside className="space-y-6">
-          {plan.features.sms ? (
-            <SmsUsage used={smsUsed} allowance={plan.smsAllowance} />
-          ) : (
-            <section className="card p-5 text-sm text-espresso-600">
-              <div className="mb-2 flex items-center gap-2 font-semibold text-espresso-900">
-                <MessageSquare className="size-4" /> SMS alerts
-              </div>
-              Text customers when they unlock a reward. Included with Platinum (1,000 SMS / month).
-            </section>
-          )}
+          <section className="card p-5 text-sm">
+            <h2 className="mb-2 flex items-center gap-2 font-semibold"><MessageSquare className="size-4" /> SMS preferences</h2>
+            Customers can opt in through their wallet. Review permissions and draft reminders in Retention. Automatic marketing delivery is off.
+            <Link className="mt-3 block underline" to="/retention">Review SMS opt-ins</Link>
+          </section>
         </aside>
       </div>
     </>

@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { Repeat, ShoppingBag, Users, Wallet } from 'lucide-react'
 
+import LoyaltyImpact from '../../features/analytics/LoyaltyImpact'
 import { analyticsApi } from '../../services/apiClient'
 import PageHeader from '../../components/PageHeader'
 import SegmentedControl from '../../components/SegmentedControl'
@@ -10,7 +11,7 @@ import StatTile from '../../components/StatTile'
 import UpgradePrompt from '../../components/UpgradePrompt'
 import { DailyBarChart, RankedBars, SplitBar } from '../../features/analytics/charts'
 import { selectFeatures } from '../../app/selectors'
-import { formatCurrency, formatNumber, formatPercent, toDateInputValue } from '../../utils/format'
+import { formatCurrency, formatNumber, formatPercent } from '../../utils/format'
 
 const PRESETS = { 7: 'Last 7 days', 30: 'Last 30 days', 90: 'Last 90 days' }
 
@@ -29,13 +30,15 @@ function Panel({ title, description, actions, children, className = '' }) {
   )
 }
 
+const indiaDate = value => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(value)
+
 function useDateRange() {
   const [today] = useState(() => new Date())
   const [preset, setPreset] = useState('30')
   const [custom, setCustom] = useState({ from: '', to: '' })
-  const to = preset === 'custom' ? custom.to : toDateInputValue(today)
+  const to = preset === 'custom' ? custom.to : indiaDate(today)
   const from =
-    preset === 'custom' ? custom.from : toDateInputValue(today.getTime() - (Number(preset) - 1) * 86400000)
+    preset === 'custom' ? custom.from : indiaDate(today.getTime() - (Number(preset) - 1) * 86400000)
   return { preset, setPreset, custom, setCustom, from, to }
 }
 
@@ -136,6 +139,7 @@ export default function AnalyticsPage() {
         </div>
       ) : (
         <div className="space-y-6">
+          {data.impact && <LoyaltyImpact key={key} data={data} />}
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
             <StatTile
               tone="ink"

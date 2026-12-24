@@ -105,7 +105,7 @@ const customersSlice = createSlice({
       .addCase(fetchPortalData.fulfilled, (state, action) => {
         if (!action.payload?.wallet) return
         state.customers = action.payload.wallet.map((w) => ({
-          id: w.customerId, businessId: w.business.id, name: w.customerName,
+          id: w.customerId, businessId: w.business.id, name: w.customerName, marketingSms: w.marketingSms === true,
         }))
         state.cards = action.payload.wallet.flatMap((w) =>
           w.card ? [{ ...w.card, customerId: w.customerId, businessId: w.business.id }] : [],

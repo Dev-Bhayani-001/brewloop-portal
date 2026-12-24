@@ -82,7 +82,7 @@ export default function BusinessLayout() {
     role === 'manager' && { to: '/retention', label: 'Retention', icon: Heart },
     can(role, 'menu') && { to: '/menu', label: 'Menu', icon: Coffee },
     can(role, 'offers') && { to: '/offers', label: 'Offers', icon: Sparkles },
-    can(role, 'analytics') && { to: '/analytics', label: 'Analytics', icon: BarChart3, locked: !features.analytics },
+    can(role, 'analytics') && { to: '/analytics', label: 'Analytics & ROI', icon: BarChart3, locked: !features.analytics },
     can(role, 'settings') && { to: '/settings', label: 'Business & branding', icon: Settings },
   ].filter(Boolean)
 

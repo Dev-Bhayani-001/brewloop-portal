@@ -31,7 +31,7 @@ const SECTIONS = [
           'Loyalty data: card number and QR code, stamps, offer progress, and rewards earned or redeemed.',
           'Purchase data: date and time, café, items, amounts, discounts, and voided bills.',
           'Business account data: staff and manager names, phone numbers, email addresses, roles, password and login records, and business and plan details.',
-          'Messaging data: records of SMS messages sent, including their purpose and time.',
+          'Messaging data includes changes to each café’s SMS preference, when it changed and the version of the notice shown.',
           'Technical data: IP address, browser details, and the data your browser stores to keep you signed in and remember your theme.',
         ],
       },
@@ -60,7 +60,7 @@ const SECTIONS = [
     body: [
       'Personal data is processed on the basis of consent or another use the law permits, such as a purchase you asked for or a legal obligation. Where a café adds you at the counter, the café is responsible for telling you what it collects and why, and for obtaining any consent needed.',
       'You may withdraw consent at any time, as easily as you gave it, by contacting the café or us. Withdrawal does not affect anything done before it, but the loyalty service may no longer be available to you afterwards.',
-      'Promotional SMS messages follow the applicable TRAI commercial communication rules. You can opt out of them without affecting your loyalty card.',
+      'Promotional SMS is off by default. Select a café in your wallet to allow or turn off offers and reminders. Your card, rewards and login codes are unaffected.',
     ],
   },
   {
@@ -70,8 +70,8 @@ const SECTIONS = [
         list: [
           'A café can see the data of its own customers. It does not see your cards, stamps or bills at other cafés.',
           'Authorised Brewloop administrators can access account and business data where needed to run, secure and support the service.',
-          'If you hold cards at several cafés, we match them by your mobile number or email address so that they appear together in your own portal.',
-          'Service providers that help us run Brewloop, such as hosting and SMS delivery companies, receive only what they need and must protect it. Current providers: [list providers before publishing].',
+          'If you hold cards at several cafés, we show cards linked to your wallet account so that they appear together in your own portal.',
+          `Service providers that help us run Brewloop, such as hosting and SMS delivery companies, receive only what they need and must protect it. Current providers: ${LEGAL.providers}.`,
           'Our pages load fonts from Google Fonts, which means Google receives your IP address when a page loads.',
           'Government or court authorities, where the law requires it. Also a successor business if Brewloop is reorganised or sold, subject to this policy.',
         ],

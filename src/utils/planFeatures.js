@@ -22,7 +22,7 @@ export const PLANS = {
   platinum: {
     id: 'platinum',
     label: 'Platinum',
-    tagline: 'Adds 1,000 free SMS / month',
+    tagline: 'SMS delivery coming soon',
     features: { loyaltyCards: true, offers: true, analytics: true, sms: true },
     smsAllowance: 1000,
   },
@@ -45,7 +45,7 @@ export const FEATURE_ROWS = [
   { key: 'analytics', label: 'Analytics' },
   {
     key: 'sms',
-    label: 'Free SMS',
+    label: 'SMS allowance (planned)',
     render: (plan) => (plan.smsAllowance ? `${formatNumber(plan.smsAllowance)}/mo` : null),
   },
 ]
