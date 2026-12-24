@@ -1,3 +1,4 @@
+import Button from './Button'
 import { Lock } from 'lucide-react'
 
 import { minimumPlanFor } from '../utils/planFeatures'
@@ -20,10 +21,7 @@ export default function UpgradePrompt({ feature, title, description, preview }) 
         </span>
         <p className="display-title text-4xl">{title}</p>
         <p className="mt-2 max-w-md text-sm text-espresso-600">{description}</p>
-        <p className="mt-6 rounded-full bg-white px-4 py-2 text-sm text-espresso-700 shadow-card">
-          Included with <span className="font-medium text-espresso-900">{plan?.label}</span> and above — contact your
-          Brewloop account manager.
-        </p>
+        <Button className="mt-6" to="/subscription">Explore {plan?.label}</Button>
       </div>
     </div>
   )

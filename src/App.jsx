@@ -30,6 +30,8 @@ const OffersPage = lazy(() => import('./pages/app/OffersPage'))
 const JoinPage = lazy(() => import('./pages/auth/JoinPage'))
 const StartCafe = lazy(() => import('./pages/auth/StartCafe'))
 const LaunchPage = lazy(() => import('./pages/app/LaunchPage'))
+const PricingPage = lazy(() => import('./pages/PricingPage'))
+const SubscriptionPage = lazy(() => import('./pages/app/SubscriptionPage'))
 const OwnerDemo = lazy(() => import('./pages/OwnerDemo'))
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
 const SetPasswordPage = lazy(() => import('./pages/auth/SetPasswordPage'))
@@ -43,6 +45,7 @@ export default function App() {
     <BrowserRouter>
       <Suspense fallback={<p role="status" className="p-8 text-center">Loading BrewLoop…</p>}>
         <Routes>
+          <Route path="/pricing" element={<PricingPage />} />
           <Route path="/demo" element={<OwnerDemo />} />
           {selfService && <Route path="/start" element={<StartCafe />} />}
           {otpEnabled && <Route path="/join/:cafeId?" element={<JoinPage />} />}
@@ -100,6 +103,7 @@ export default function App() {
                   <Route path="analytics" element={<AnalyticsPage />} />
                 </Route>
                 <Route element={<RequireCapability capability="settings" />}>
+                  <Route path="subscription" element={<SubscriptionPage />} />
                   <Route path="retention" element={<RetentionPage />} />
                   <Route path="settings" element={<BusinessSettingsPage />} />
                 </Route>

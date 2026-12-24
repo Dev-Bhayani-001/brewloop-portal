@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import BrandMark from '../../components/BrandMark'
 import Button from '../../components/Button'
@@ -18,7 +18,15 @@ const defaults = { cafe: '', city: '', drink: '', price: '', goal: 5, owner: '',
 export default function StartCafe() {
   const dispatch = useDispatch()
   const session = useSelector(selectSession)
-  const [details, setDetails] = useState(defaults)
+  const [params] = useSearchParams()
+  const term = ['annual','monthly'].includes(params.get('term')) ? params.get('term') : null
+  const [details, setDetails] = useState(() => ({
+    ...defaults,
+    cafe: (params.get('cafe') || '').slice(0, 60),
+    drink: (params.get('drink') || '').slice(0, 60),
+    price: /^[1-9]\d{0,4}$/.test(params.get('price')) ? params.get('price') : '',
+    goal: params.get('goal') === '3' ? 3 : 5,
+  }))
   const [step, setStep] = useState(0)
   const [challenge, setChallenge] = useState(null)
   const [code, setCode] = useState('')
@@ -26,7 +34,7 @@ export default function StartCafe() {
   const [error, setError] = useState('')
   const heading = useRef(null)
   useEffect(() => { heading.current?.focus() }, [step])
-  if (session) return <Navigate replace to={step === 3 && session.role === 'manager' ? '/launch' : homeFor(session.role)} />
+  if (session) return <Navigate replace to={step === 3 && session.role === 'manager' ? term ? '/subscription?term=' + term : '/launch' : homeFor(session.role)} />
 
   function field(name) {
     return {
@@ -87,6 +95,7 @@ export default function StartCafe() {
           </div>
           <p className="eyebrow">Step {step + 1} of 4 · Silver plan</p>
           <h1 ref={heading} tabIndex={-1} className="display-title mt-3 mb-6 text-4xl leading-none outline-none sm:text-5xl">{titles[step]}</h1>
+          {term && <p className="mb-4 text-sm">You’ll start on free Silver. Review the {term} Gold pilot after setup.</p>}
           <fieldset key={step} disabled={pending} className="min-w-0 space-y-4">
             {step === 0 && <>
               <p className="text-sm">Use the name guests should see on their loyalty card. You can edit these details later.</p>
@@ -116,7 +125,7 @@ export default function StartCafe() {
             </>}
             {step === 3 && <>
               <p className="text-sm">Verify +91 {details.phone} to open <strong>{details.cafe}</strong> in {details.city}. Your first menu item will be {details.drink} at ₹{details.price}.</p>
-              {localOtp && <p className="rounded-xl bg-tint-sand p-4 text-sm text-espresso-900">Local test code · <strong className="font-mono text-lg">{challenge.mockOtp}</strong> · No SMS sent</p>}
+              {localOtp && <p className="rounded-xl bg-tint-sand p-4 text-sm text-espresso-900 dark:text-cream-50">Local test code · <strong className="font-mono text-lg">{challenge.mockOtp}</strong> · No SMS sent</p>}
               <TextField required label="Six-digit code" autoComplete="one-time-code" pattern="[0-9]{6}" inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value)} hint="Valid for five minutes. Go back to request another code." />
             </>}
           </fieldset>

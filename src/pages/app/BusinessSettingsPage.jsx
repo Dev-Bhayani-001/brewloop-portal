@@ -22,7 +22,7 @@ export default function BusinessSettingsPage() {
             <header className="flex items-center justify-between border-b border-cream-200 px-5 py-4 sm:px-6">
               <div>
                 <h2 className="display-title text-[22px] leading-tight">Your plan</h2>
-                <p className="text-[13px] text-espresso-500">Plan changes are handled by your Brewloop account manager.</p>
+                <p className="text-[13px] text-espresso-500"><Link className="underline dark:text-cream-200" to="/subscription">Manage subscription →</Link></p>
               </div>
               <PlanBadge plan={plan.id} />
             </header>

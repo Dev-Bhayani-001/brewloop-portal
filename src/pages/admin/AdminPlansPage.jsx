@@ -1,3 +1,4 @@
+import ApprovalQueue from '../../features/plans/ApprovalQueue'
 import { useSelector } from 'react-redux'
 import { Check, Minus } from 'lucide-react'
 
@@ -12,24 +13,25 @@ export default function AdminPlansPage() {
       <PageHeader
         eyebrow="Admin"
         title="Plans"
-        description="What each subscription unlocks. Pricing is still to be decided."
+        description="Manage pilot requests and review plan access."
       />
+      <ApprovalQueue />
       <div className="grid gap-4 md:grid-cols-3">
         {PLAN_ORDER.map((id, index) => {
           const plan = PLANS[id]
           const count = businesses.filter((business) => business.plan === id).length
-          const featured = index === PLAN_ORDER.length - 1
+          const featured = index === 1
           return (
             <section
               key={id}
               className={`flex flex-col rounded-2xl border p-6 shadow-card ${
-                featured ? 'border-espresso-900 bg-espresso-900 text-cream-50' : 'border-cream-200 bg-white'
+                featured ? 'border-espresso-900 bg-espresso-900 text-cream-50' : 'border-cream-200 bg-white dark:bg-white/5'
               }`}
             >
               <p className={`display-title text-[32px] leading-none ${featured ? 'text-cream-50' : ''}`}>{plan.label}</p>
               <p className={`mt-1 text-sm ${featured ? 'text-cream-300' : 'text-espresso-500'}`}>{plan.tagline}</p>
               <p className={`display-title mt-6 text-4xl ${featured ? 'text-cream-50' : ''}`}>
-                TBD <span className={`text-sm font-normal ${featured ? 'text-cream-300' : 'text-espresso-500'}`}>/ month</span>
+                {id === 'silver' ? 'Free' : id === 'gold' ? 'Pilot' : 'Managed'}
               </p>
               <ul className="mt-6 flex-1 space-y-2.5 text-sm">
                 {FEATURE_ROWS.map((row) => {
