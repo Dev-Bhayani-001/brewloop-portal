@@ -25,6 +25,7 @@ const BusinessSettingsPage = lazy(() => import('./pages/app/BusinessSettingsPage
 const CounterPage = lazy(() => import('./pages/app/CounterPage'))
 const CustomerDetailPage = lazy(() => import('./pages/app/CustomerDetailPage'))
 const CustomersPage = lazy(() => import('./pages/app/CustomersPage'))
+const InventoryPage = lazy(() => import('./pages/app/InventoryPage'))
 const MenuPage = lazy(() => import('./pages/app/MenuPage'))
 const NewBillPage = lazy(() => import('./pages/app/NewBillPage'))
 const OfferEditorPage = lazy(() => import('./pages/app/OfferEditorPage'))
@@ -95,6 +96,9 @@ export default function App() {
                   <Route path="bills/new" element={<NewBillPage />} />
                 </Route>
 
+                <Route element={<RequireCapability capability="inventory" />}>
+                  <Route path="inventory" element={<InventoryPage />} />
+                </Route>
                 <Route element={<RequireCapability capability="menu" />}>
                   <Route path="menu" element={<MenuPage />} />
                 </Route>

@@ -1,9 +1,11 @@
+import { useBadgeCount } from '../components/useBadgeCount'
 import { authApi } from '../services/apiClient'
 import { accessUpdated } from '../features/auth/authSlice'
 import { useCallback, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import {
   BarChart3,
+  Boxes,
   Coffee,
   Gem,
   Heart,
@@ -56,6 +58,7 @@ export default function BusinessLayout() {
   const cardsByCustomer = useSelector(selectCardsByCustomer)
   const mayBill = useSelector(selectMayBill)
   const role = session?.role
+  const lowStock = useBadgeCount(can(role, 'inventory') && '/inventory/low-count', session?.userId, 'brewloop-stock-changed')
   const error = useSelector(state => state.customers.error)
 
   useEffect(() => {
@@ -81,6 +84,7 @@ export default function BusinessLayout() {
   const team = { to: '/team', label: role === 'manager' ? 'Team & access' : 'My access', icon: UserPlus }
   const manage = [
     team,
+    can(role, 'inventory') && { to: '/inventory', label: 'Inventory', icon: Boxes, badge: lowStock, badgeLabel: lowStock === 1 ? 'item to restock' : 'items to restock' },
     role === 'manager' && { to: '/activity', label: 'Activity history', icon: History },
     role === 'manager' && { to: '/alerts', label: 'Security alerts', icon: ShieldAlert },
     role === 'manager' && { to: '/subscription', label: 'Subscription', icon: Gem },

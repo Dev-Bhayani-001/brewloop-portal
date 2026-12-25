@@ -14,7 +14,7 @@ export const ROLE_LABELS = {
 }
 
 const CAPABILITIES = {
-  manager: ['customers', 'billing', 'cards', 'rewards', 'menu', 'offers', 'analytics', 'settings'],
+  manager: ['customers', 'billing', 'cards', 'rewards', 'inventory', 'menu', 'offers', 'analytics', 'settings'],
   staff: ['customers', 'billing', 'cards', 'rewards'],
   platform_admin: ['admin'],
   customer: ['customer_portal'],

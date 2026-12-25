@@ -4,7 +4,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Command, LogOut, Menu as MenuIcon, Search, X } from 'lucide-react'
 
 import AlertBell from '../components/AlertBell'
-import { useAlertCount } from '../components/useAlertCount'
+import { useBadgeCount } from '../components/useBadgeCount'
 import { selectSession } from '../app/selectors'
 import Avatar from '../components/Avatar'
 import BrandMark from '../components/BrandMark'
@@ -138,7 +138,7 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
   const location = useLocation()
   const session = useSelector(selectSession)
   const alerts = ({ manager: '/alerts', platform_admin: '/admin/alerts' })[session?.role]
-  const count = useAlertCount(alerts, session?.userId)
+  const count = useBadgeCount(alerts && '/alerts/count', session?.userId, 'brewloop-alerts-changed')
   const bell = <AlertBell to={alerts} count={count} />
 
   useEffect(() => {
