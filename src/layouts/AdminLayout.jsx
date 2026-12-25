@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Building2, Gem, Plus, UsersRound } from 'lucide-react'
+import { Building2, Gem, History, Plus, UsersRound } from 'lucide-react'
 
 import AppShell from './AppShell'
 import { fetchBusinesses, fetchMembers } from '../features/admin/adminSlice'
@@ -11,6 +11,7 @@ const navigation = [
     items: [
       { to: '/admin', label: 'Businesses', icon: Building2, end: true },
       { to: '/admin/members', label: 'Members', icon: UsersRound },
+      { to: '/admin/activity', label: 'Activity history', icon: History },
       { to: '/admin/plans', label: 'Plans', icon: Gem },
     ],
   },

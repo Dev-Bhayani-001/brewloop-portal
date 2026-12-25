@@ -134,6 +134,7 @@ export default function CustomerDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {manager && <Button variant="secondary" to={'/activity?customer=' + customer.id}>Activity history</Button>}
           {manager && <ClaimReplacement key={customer.id} id={customer.id} />}
           {mayEdit && <Button variant="ghost" icon={Pencil} onClick={() => setEditing(true)}>
             Edit

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Ban, ChevronDown, Plus, ReceiptText } from 'lucide-react'
 
 import Badge from '../../components/Badge'
@@ -83,9 +83,11 @@ function VoidBillModal({ bill, customerName, onClose, onSaved }) {
 }
 
 export default function BillsPage() {
-  const [range, setRange] = useState('week')
-  const [query, setQuery] = useState('')
-  const [expandedId, setExpandedId] = useState(null)
+  const [params] = useSearchParams()
+  const initialBill = params.get('bill') || ''
+  const [range, setRange] = useState(initialBill ? 'all' : 'week')
+  const [query, setQuery] = useState(initialBill)
+  const [expandedId, setExpandedId] = useState(initialBill || null)
   const mayBill = useSelector(selectMayBill)
   const canVoid = useSelector(selectSession)?.role === 'manager'
   const [voiding, setVoiding] = useState(null)
@@ -257,6 +259,7 @@ export default function BillsPage() {
                                 </li>
                               )}
                             </ul>
+                            {canVoid && <Link className="mt-3 inline-block text-sm underline" to={'/activity?bill=' + bill.id}>View bill history →</Link>}
                             {isVoid && bill.voidReason && (
                               <p className="mt-2 text-[13px] text-red-700">Voided: {bill.voidReason}</p>
                             )}

@@ -9,6 +9,7 @@ import { otpEnabled, selfService } from './features/auth/localOtp'
 
 import UserLayout from './layouts/UserLayout'
 
+const ActivityPage = lazy(() => import('./pages/ActivityPage'))
 const RetentionPage = lazy(() => import('./pages/app/RetentionPage'))
 const TeamPage = lazy(() => import('./pages/app/TeamPage'))
 const AccountLink = lazy(() => import('./pages/auth/AccountLink'))
@@ -66,6 +67,7 @@ export default function App() {
                 <Route index element={<AdminBusinessesPage />} />
                 <Route path="businesses/:businessId" element={<AdminBusinessDetailPage />} />
                 <Route path="members" element={<AdminMembersPage />} />
+                <Route path="activity" element={<ActivityPage />} />
                 <Route path="plans" element={<AdminPlansPage />} />
               </Route>
             </Route>
@@ -103,6 +105,7 @@ export default function App() {
                   <Route path="analytics" element={<AnalyticsPage />} />
                 </Route>
                 <Route element={<RequireCapability capability="settings" />}>
+                  <Route path="activity" element={<ActivityPage />} />
                   <Route path="subscription" element={<SubscriptionPage />} />
                   <Route path="retention" element={<RetentionPage />} />
                   <Route path="settings" element={<BusinessSettingsPage />} />
