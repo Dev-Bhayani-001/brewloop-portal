@@ -27,10 +27,11 @@ export default function StockDialog({ item, mode, close, saved }) {
     event.preventDefault()
     if (busy) return
     const data = Object.fromEntries(new FormData(event.currentTarget))
-    for (const key of ['opening','minimum','quantity','totalInr']) {
+    for (const key of ['opening','minimum','critical','quantity','totalInr']) {
       if (key in data) data[key] = Number(data[key])
     }
     if (data.name !== undefined && !data.name.trim()) return setError('Enter an item name.')
+    if (data.critical > 0 && data.critical >= data.minimum) return setError('Set the urgent level below the reorder level.')
     if (reason && !data.note?.trim()) return setError('Add a reason for this change.')
     setBusy(true)
     setError('')
@@ -63,7 +64,9 @@ export default function StockDialog({ item, mode, close, saved }) {
         {opening && <SelectField label="Stock unit" name="unit" options={units} value={unit} onChange={e => setUnit(e.target.value)} />}
         {opening && <TextField {...number} name="opening" label={'Opening stock (' + unit + ')'} defaultValue="0" />}
         <TextField {...number} name="minimum" label={'Reorder level (' + unit + ')'} defaultValue={item?.minimum ?? 0}
-          hint="We’ll flag this item at or below this amount." />
+          hint="Low stock warning at or below this level." />
+        <TextField {...number} name="critical" label={'Urgent refill level (' + unit + ')'} defaultValue={item?.critical ?? 0}
+          hint="Set below the reorder level, or use 0 to skip. Empty stock always shows as out of stock." />
         {editing && <div>
           <Button variant="ghost" disabled={item.balance > 0} onClick={() => { setError(''); setKind('archive') }}>Archive item</Button>
           {item.balance > 0 && <p className="text-xs opacity-70">Only empty items can be archived.</p>}
@@ -72,6 +75,7 @@ export default function StockDialog({ item, mode, close, saved }) {
       {movement && <>
         <SelectField label="Stock action" options={['purchase','usage','waste','count'].map(value => ({ value, label: actions[value] }))}
           value={kind} onChange={e => { setKind(e.target.value); setAmount(''); setError('') }} />
+        {kind === 'usage' && <p className="text-sm">Sales with recipes already deduct stock. Record only additional usage here.</p>}
         <TextField {...number} name="quantity" min={kind === 'count' ? 0 : step}
           label={(kind === 'count' ? 'Actual stock on hand' : 'Quantity') + ' (' + unit + ')'}
           hint={kind === 'count' ? 'This replaces the recorded balance with your count.' : undefined}

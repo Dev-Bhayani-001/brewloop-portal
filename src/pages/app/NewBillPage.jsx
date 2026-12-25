@@ -277,7 +277,13 @@ export default function NewBillPage() {
       if (recordBill.fulfilled.match(action)) {
         journal().clear(order.checkoutId)
         setPending(null)
+        window.dispatchEvent(new Event('brewloop-stock-changed'))
         setResult(action.payload)
+      } else if (action.error.code === 'INSUFFICIENT_STOCK') {
+        journal().clear(order.checkoutId)
+        setPending(null)
+        setChecked(null)
+        dispatch(toastShown({ tone: 'error', title: 'Bill not saved', description: action.error.message }))
       } else {
         setPending(order)
         setChecked(null)

@@ -1,5 +1,5 @@
 export const resources = {
-  inventory: 'Stock',
+  inventory: 'Stock', recipes: 'Recipe',
   bills: 'Bill', bill_items: 'Bill line', sms_logs: 'SMS record', rewards: 'Reward', offer_progress: 'Stamp balance',
   customers: 'Customer', loyalty_cards: 'Card', offers: 'Offer', items: 'Menu item',
   categories: 'Category', users: 'Account', account_links: 'Account link',

@@ -32,11 +32,12 @@ function VoidBillModal({ bill, customerName, onClose, onSaved }) {
     if (voidBill.rejected.match(action)) {
       dispatch(toastShown({
         tone: 'error',
-        title: 'Void unconfirmed',
-        description: 'Check the bill status before trying again.',
+        title: action.error.code === 'RESTORE_LIMIT' ? 'Check inventory before voiding' : 'Void unconfirmed',
+        description: action.error.code === 'RESTORE_LIMIT' ? action.error.message : 'Check the bill status before trying again.',
       }))
       return
     }
+    window.dispatchEvent(new Event('brewloop-stock-changed'))
     const cancelled = (action.payload?.rewardChanges || []).filter((change) => change.status === 'cancelled').length
     dispatch(
       toastShown({
@@ -69,7 +70,8 @@ function VoidBillModal({ bill, customerName, onClose, onSaved }) {
     >
       <p className="mb-4 text-sm text-espresso-600">
         Bills are never deleted. Voiding keeps a record, reverses the stamps this bill earned, and cancels any
-        reward it unlocked that hasn't been used yet.
+        reward it unlocked that hasn't been used yet. It also restores the original ingredient quantities.
+        If the order was already made, record the used ingredients as waste.
       </p>
       <TextField
         label="Reason"

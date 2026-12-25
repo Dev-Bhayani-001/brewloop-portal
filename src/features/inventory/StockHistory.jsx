@@ -34,6 +34,7 @@ export default function StockHistory({ item, close }) {
           </div>
           <p className="text-xs opacity-75">{row.actor} · {formatDateTime(row.at)}</p>
           {row.totalInr != null && <p>Paid ₹{row.totalInr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>}
+          {row.billId && <Button variant="ghost" size="sm" to={'/bills?bill=' + row.billId}>View bill · {row.billId.slice(0, 8)}</Button>}
           {row.note && <p className="wrap-anywhere">{row.note}</p>}
         </li>)}
       </ol>}

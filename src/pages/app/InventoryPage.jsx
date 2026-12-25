@@ -5,6 +5,8 @@ import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
 import PageHeader from '../../components/PageHeader'
 import SearchInput from '../../components/SearchInput'
+import SegmentedControl from '../../components/SegmentedControl'
+import Recipes from '../../features/inventory/Recipes'
 import StockDialog from '../../features/inventory/StockDialog'
 import StockHistory from '../../features/inventory/StockHistory'
 import { stockState } from '../../features/inventory/stock'
@@ -14,6 +16,7 @@ import { formatDateTime, formatNumber } from '../../utils/format'
 const groups = {
   active: { label: 'Active items', icon: Boxes, tone: 'neutral' },
   low: { label: 'Low stock', icon: TriangleAlert, tone: 'warning' },
+  critical: { label: 'Urgent refill', icon: CircleAlert, tone: 'danger' },
   out: { label: 'Out of stock', icon: CircleAlert, tone: 'danger' },
   archived: { label: 'Archived', icon: Archive, tone: 'neutral' },
   healthy: { label: 'In stock', tone: 'success' },
@@ -32,6 +35,7 @@ function StockRow({ item, open }) {
     <div className="flex flex-wrap items-baseline gap-x-4 xl:block">
       <p><strong className="tabular text-xl">{formatNumber(item.balance)} {item.unit}</strong> <span className="text-xs opacity-75">on hand</span></p>
       <p className="text-xs opacity-75">Reorder at {formatNumber(item.minimum)} {item.unit}</p>
+      {item.critical > 0 && <p className="text-xs opacity-75">Urgent at {formatNumber(item.critical)} {item.unit}</p>}
     </div>
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="secondary" icon={History} onClick={() => open('history')}>History</Button>
@@ -43,6 +47,7 @@ function StockRow({ item, open }) {
 }
 
 export default function InventoryPage() {
+  const [tab, setTab] = useState('stock')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('active')
   const [dialog, setDialog] = useState(null)
@@ -54,11 +59,11 @@ export default function InventoryPage() {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    apiClient('/inventory', { signal })
-      .then(items => { if (!signal.aborted) setResult({ revision, items }) })
+    Promise.all([apiClient('/inventory', { signal }), tab === 'recipes' ? apiClient('/inventory/recipes', { signal }) : []])
+      .then(([items, recipes]) => { if (!signal.aborted) setResult({ revision, items, recipes }) })
       .catch(() => { if (!signal.aborted) setResult({ revision, error: true }) })
     return () => controller.abort()
-  }, [revision])
+  }, [revision, tab])
 
   function refresh() {
     setRevision(value => value + 1)
@@ -72,37 +77,43 @@ export default function InventoryPage() {
     refresh()
   }
 
-  const counts = { active: 0, low: 0, out: 0, archived: 0 }
+  const counts = { active: 0, low: 0, critical: 0, out: 0, archived: 0 }
   for (const item of items) {
     if (!item.archived) counts.active++
     const state = stockState(item)
     if (state !== 'healthy') counts[state]++
   }
-  const restock = counts.low + counts.out
+  const restock = counts.low + counts.critical + counts.out
   const visible = items.filter(item =>
     (filter === 'active' ? !item.archived : stockState(item) === filter) &&
     item.name.toLowerCase().includes(query.trim().toLowerCase()))
 
   return <>
     <PageHeader eyebrow="Manage" title="Inventory"
-      description="Record stock changes manually after sales."
+      description={tab === 'stock' ? 'Set refill alerts and track stock changes from bills and manual counts.' :
+        'Link menu items to ingredients. Serving estimates use current stock for each recipe separately.'}
       actions={<>
         <Button variant="secondary" size="icon" icon={RefreshCw} aria-label="Refresh inventory" onClick={refresh} />
         <Button icon={Plus} onClick={() => setDialog({ mode: 'opening' })}>Add item</Button>
       </>} />
+    <div className="mb-4">
+      <SegmentedControl label="Inventory view" value={tab} options={[{ value: 'stock', label: 'Stock' }, { value: 'recipes', label: 'Recipes' }]}
+        onChange={value => { setTab(value); refresh() }} />
+    </div>
     {!page ? <p role="status">Loading stock…</p> : page.error ?
       <p role="alert" className="card p-5">Inventory unavailable. Try refreshing.</p> :
+      tab === 'recipes' ? <Recipes items={items} recipes={page.recipes} refresh={refresh} /> :
       !items.length ? <section className="card"><EmptyState icon={Boxes} title="Start with your first stock count"
         description="Add beans, milk or cups and set a reorder level. We’ll flag items that need restocking." /></section> :
       <>
-        <div role="group" aria-label="Stock filters" className="mb-4 grid grid-cols-2 gap-2 sm:mb-5 sm:grid-cols-4 sm:gap-3">
+        <div role="group" aria-label="Stock filters" className="mb-4 grid grid-cols-2 gap-2 sm:mb-5 sm:grid-cols-3 xl:grid-cols-5 sm:gap-3">
           {Object.entries(counts).map(([key, count]) => {
             const { label, icon: Icon } = groups[key]
             return <button key={key} type="button" aria-pressed={filter === key}
               onClick={() => { setFilter(key); setQuery('') }}
               className="card flex cursor-pointer items-center justify-between gap-1 p-3 text-left sm:block sm:p-4 transition hover:shadow-soft aria-pressed:ring-2 aria-pressed:ring-roast-500">
               <span className="flex items-center justify-between gap-1 text-sm">{label}
-                <Icon aria-hidden="true" className={'hidden size-4 sm:block ' + (count && (key === 'low' || key === 'out') ? 'text-roast-500' : 'opacity-60')} />
+                <Icon aria-hidden="true" className={'hidden size-4 sm:block ' + (count && ['low', 'critical', 'out'].includes(key) ? 'text-roast-500' : 'opacity-60')} />
               </span>
               <span className="display-title tabular block text-2xl sm:mt-2 sm:text-4xl">{count}</span>
             </button>
