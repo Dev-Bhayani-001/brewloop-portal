@@ -3,6 +3,7 @@ import { Download, QrCode, RotateCcw, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toPng } from 'html-to-image'
 
+import { apiClient } from '../../services/apiClient'
 import StampTrail from './StampTrail'
 import {
   primaryProgress,
@@ -81,6 +82,7 @@ export default function CafeCardModal({ entry, open, onClose }) {
   const dialogRef = useRef(null)
   const cardRef = useRef(null)
   const [isFlipped, setIsFlipped] = useState(false)
+  const [downloadError, setDownloadError] = useState(false)
   const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
@@ -89,6 +91,7 @@ export default function CafeCardModal({ entry, open, onClose }) {
     if (open && !dialog.open) {
       dialog.showModal()
       setIsFlipped(false)
+      setDownloadError(false)
     }
     if (!open && dialog.open) dialog.close()
   }, [open])
@@ -96,10 +99,13 @@ export default function CafeCardModal({ entry, open, onClose }) {
   const handleDownload = useCallback(async () => {
     if (!cardRef.current || downloading) return
     setDownloading(true)
+    setDownloadError(false)
     try {
+      await apiClient('/portal/wallet/' + entry.customer.id + '/export', { method: 'POST' })
+      if (!cardRef.current) return
       await downloadCard(cardRef.current, `${entry.business?.name ?? 'card'}-loyalty-card`)
-    } catch (error) {
-      console.error('Download failed:', error)
+    } catch {
+      setDownloadError(true)
     } finally {
       setDownloading(false)
     }
@@ -161,6 +167,7 @@ export default function CafeCardModal({ entry, open, onClose }) {
             </div>
           )}
 
+          {downloadError && <p role="alert" className="mt-3 text-sm text-cream-50">Download unavailable. Reopen your card and try again.</p>}
           {/* Action buttons */}
           <div className="mt-4 flex gap-3">
             <button

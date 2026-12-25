@@ -9,7 +9,6 @@ import {
   Mail,
   Pencil,
   Phone,
-  Printer,
   ReceiptText,
   Sparkles,
   Users,
@@ -30,6 +29,7 @@ import {
   selectLookups,
   selectOffers,
 } from '../../app/selectors'
+import PrintCardButton from '../../features/customers/PrintCardButton'
 import { EditCustomerModal } from '../../features/customers/AddCustomerModal'
 import { describeReward, describeRule } from '../../features/offers/offersEngine'
 import { useCustomerLoyalty } from '../../hooks/useCustomerLoyalty'
@@ -287,9 +287,7 @@ export default function CustomerDetailPage() {
         title="Loyalty card"
         description="Customers can screenshot this, or you can print it."
         footer={
-          <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
-            Print
-          </Button>
+          <PrintCardButton customerId={customer.id} />
         }
       >
         <LoyaltyCard

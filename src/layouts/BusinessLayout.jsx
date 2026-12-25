@@ -7,7 +7,7 @@ import {
   Coffee,
   Gem,
   Heart,
-  History,
+  History, ShieldAlert,
   Home,
   Plus,
   ReceiptText,
@@ -82,6 +82,7 @@ export default function BusinessLayout() {
   const manage = [
     team,
     role === 'manager' && { to: '/activity', label: 'Activity history', icon: History },
+    role === 'manager' && { to: '/alerts', label: 'Security alerts', icon: ShieldAlert },
     role === 'manager' && { to: '/subscription', label: 'Subscription', icon: Gem },
     role === 'manager' && { to: '/retention', label: 'Retention', icon: Heart },
     can(role, 'menu') && { to: '/menu', label: 'Menu', icon: Coffee },

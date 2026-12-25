@@ -156,3 +156,11 @@ const authSlice = createSlice({
 
 export const { brandSaved, accessUpdated, cafeOpened, loggedOut, errorCleared } = authSlice.actions
 export default authSlice.reducer
+
+// Send the current bearer before clearing this till, even when offline.
+export const signOut = () => dispatch => {
+  apiClient('/auth/logout', { method: 'POST', keepalive: true }).catch(() => {
+    // A network failure must never leave this shared till signed in.
+  })
+  dispatch(loggedOut())
+}

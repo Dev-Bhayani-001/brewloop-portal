@@ -1,11 +1,15 @@
 export const resources = {
-  bills: 'Bill', rewards: 'Reward', offer_progress: 'Stamp balance',
+  bills: 'Bill', bill_items: 'Bill line', sms_logs: 'SMS record', rewards: 'Reward', offer_progress: 'Stamp balance',
   customers: 'Customer', loyalty_cards: 'Card', offers: 'Offer', items: 'Menu item',
-  categories: 'Category', users: 'Account', account_links: 'Staff invitation',
+  categories: 'Category', users: 'Account', account_links: 'Account link',
+  alerts: 'Security alert', access: 'Access', sessions: 'Session', exports: 'Export', views: 'Sensitive read',
   businesses: 'Café', subscription_requests: 'Gold request',
 }
 
-export const eventTitle = row => row.action === 'invited'
+export const eventTitle = row => row.resource === 'access' && row.action === 'print requested' ? 'Requested card print'
+  : row.resource === 'views' ? 'Viewed ' + row.details.category
+  : row.resource === 'exports' ? 'Requested ' + row.details.category
+  : row.action === 'invited'
   ? 'Staff invitation created' : (resources[row.resource] || 'Record') + ' ' + row.action
 
 export const detailValue = value => Array.isArray(value)

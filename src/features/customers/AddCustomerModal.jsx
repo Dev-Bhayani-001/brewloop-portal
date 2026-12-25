@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
-import { Printer, ReceiptText } from 'lucide-react'
+import PrintCardButton from './PrintCardButton'
+import { ReceiptText } from 'lucide-react'
 
 import { otpEnabled } from '../auth/localOtp'
 import Button from '../../components/Button'
@@ -137,9 +138,7 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
         description={`${created.name} is now a member. Share or print their card.`}
         footer={
           <>
-            <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
-              Print
-            </Button>
+            <PrintCardButton customerId={created.id} />
             {mayBill && <Button
               variant="accent"
               icon={ReceiptText}

@@ -3,6 +3,9 @@ import { useDispatch, useSelector } from 'react-redux'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Command, LogOut, Menu as MenuIcon, Search, X } from 'lucide-react'
 
+import AlertBell from '../components/AlertBell'
+import { useAlertCount } from '../components/useAlertCount'
+import { selectSession } from '../app/selectors'
 import Avatar from '../components/Avatar'
 import BrandMark from '../components/BrandMark'
 import CommandPalette from '../components/CommandPalette'
@@ -10,7 +13,7 @@ import LegalFooter from '../components/LegalFooter'
 import ThemeToggle from '../components/ThemeToggle'
 import Toaster from '../components/Toaster'
 import { selectCurrentUser } from '../app/selectors'
-import { loggedOut } from '../features/auth/authSlice'
+import { signOut } from '../features/auth/authSlice'
 import EditProfileModal from '../features/auth/EditProfileModal'
 import { ROLE_LABELS } from '../utils/permissions'
 
@@ -109,7 +112,7 @@ function SidebarContent({ navigation, header, onNavigate, onOpenPalette, minimal
           <button
             type="button"
             onClick={() => {
-              dispatch(loggedOut())
+              dispatch(signOut())
               navigate('/login')
             }}
             className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-cream-300 transition hover:bg-white/10 hover:text-cream-50"
@@ -133,6 +136,10 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const location = useLocation()
+  const session = useSelector(selectSession)
+  const alerts = ({ manager: '/alerts', platform_admin: '/admin/alerts' })[session?.role]
+  const count = useAlertCount(alerts, session?.userId)
+  const bell = <AlertBell to={alerts} count={count} />
 
   useEffect(() => {
     const onKey = (event) => {
@@ -157,7 +164,8 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
         <div className="flex items-center gap-2">
           {!minimalChrome && (
             <>
-              <ThemeToggle compact />
+              {bell}
+              <ThemeToggle compact className="max-[440px]:hidden" />
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
@@ -207,7 +215,8 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
 
       {/* Desktop top header with prominent Theme Switcher */}
       {!minimalChrome && (
-        <div className="hidden lg:flex items-center justify-end px-8 pt-5 pb-0">
+        <div className="hidden lg:flex items-center justify-end gap-3 px-8 pt-5 pb-0">
+          {bell}
           <div className="flex items-center gap-2.5 rounded-2xl bg-cream-200/50 p-1.5 ring-1 ring-espresso-900/5 dark:bg-[#1a1815] dark:ring-white/10">
             <span className="pl-2 text-[11px] font-semibold tracking-wider text-espresso-500 uppercase dark:text-cream-300/70">Theme</span>
             <ThemeToggle />

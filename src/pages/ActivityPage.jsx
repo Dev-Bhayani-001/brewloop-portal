@@ -8,7 +8,7 @@ import { selectSession } from '../app/selectors'
 import { apiClient } from '../services/apiClient'
 import { activityCsv, eventTitle, detailValue, resources } from '../utils/activity'
 
-const labels = { actor: 'Employee', bill: 'Bill', customer: 'Customer', request: 'Related changes', cafe: 'Café' }
+const labels = { alert: 'Alert evidence', actor: 'Employee', bill: 'Bill', customer: 'Customer', request: 'Related changes', cafe: 'Café' }
 const indiaTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Kolkata' })
 
 function exportPage(items) {
@@ -23,7 +23,7 @@ function exportPage(items) {
 function Event({ row, admin, filter }) {
   const Icon = ({ bills: ReceiptText, rewards: Gift, customers: Users })[row.resource] || History
   const value = row.details.total
-  const attention = ['voided','removed','sign-in failed','revoked'].includes(row.action)
+  const attention = ['denied','OTP failed','unknown sign-in failed','voided','removed','sign-in failed','revoked'].includes(row.action)
   return <details className="group p-4 sm:p-5">
     <summary className="flex cursor-pointer list-none items-start gap-3">
       <span className={'mt-1 grid size-9 shrink-0 place-items-center rounded-full ' + (attention ? 'bg-tint-blush' : 'bg-tint-sage')}><Icon className="size-4" /></span>
@@ -67,6 +67,7 @@ export default function ActivityPage() {
   const session = useSelector(selectSession)
   const admin = session.role === 'platform_admin'
   const [params, setParams] = useSearchParams()
+  const [exportState, setExportState] = useState('')
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState(null)
   const query = params.toString()
@@ -81,6 +82,17 @@ export default function ActivityPage() {
     }).catch(() => { if (!signal.aborted) setResult({ key, error: true }) })
     return () => controller.abort()
   },[key,query])
+
+  async function savePage() {
+    setExportState('saving')
+    try {
+      await apiClient('/activity/export', { method: 'POST', body: { ids: items.map(row => row.id) } })
+      exportPage(items)
+      setExportState('')
+    } catch {
+      setExportState('failed')
+    }
+  }
 
   function apply(event) {
     event.preventDefault()
@@ -101,11 +113,13 @@ export default function ActivityPage() {
   }
   return <>
     <PageHeader eyebrow={admin ? 'Platform' : 'Manage'} title="Activity history"
-      description={(admin ? 'All cafés and platform accounts' : 'Changes at your café') + ' · Times in India · Newest first'}
+      description={(admin ? 'All cafés and platform accounts' : 'Activity at your café') + ' · Times in India · Newest first'}
       actions={<>
         <Button variant="secondary" icon={RefreshCw} onClick={() => setRevision(n => n + 1)}>Refresh</Button>
-        <Button icon={Download} disabled={!items.length} onClick={() => exportPage(items)}>Export page</Button>
+        <Button icon={Download} loading={exportState === 'saving'} disabled={!items.length} onClick={savePage}>Export page</Button>
       </>} />
+    {exportState === 'failed' && <p role="alert" className="mb-4">Export unavailable. Refresh the page and try again.</p>}
+    {params.has('alert') && <Link className="mb-4 inline-block text-sm underline" to={admin ? '/admin/alerts' : '/alerts'}>← Security alerts</Link>}
     <form key={key} onSubmit={apply} className="card mb-5 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
       <label className="min-w-0 text-sm">Search<input type="search" name="q" maxLength={100} className="field-input mt-1" defaultValue={params.get('q') || ''} placeholder="Operator, action or ID" /></label>
       <label className="min-w-0 text-sm">Record type<select name="resource" defaultValue={params.get('resource') || ''} className="field-input mt-1">

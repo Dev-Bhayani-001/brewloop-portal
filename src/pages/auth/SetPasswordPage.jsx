@@ -7,7 +7,7 @@ import AuthLayout from './AuthLayout'
 import Button from '../../components/Button'
 import { TextField } from '../../components/Field'
 import { selectCurrentUser, selectSession } from '../../app/selectors'
-import { loggedOut, setOwnPassword } from '../../features/auth/authSlice'
+import { signOut, setOwnPassword } from '../../features/auth/authSlice'
 import { PASSWORD_RULES as RULES } from '../../features/auth/passwordRules'
 import { homeFor } from '../../utils/permissions'
 
@@ -86,7 +86,7 @@ export default function SetPasswordPage() {
       </form>
       <button
         type="button"
-        onClick={() => dispatch(loggedOut())}
+        onClick={() => dispatch(signOut())}
         className="mt-4 text-sm text-espresso-500 hover:text-espresso-800 dark:text-cream-300/80 dark:hover:text-cream-50"
       >
         Not you? Sign out
