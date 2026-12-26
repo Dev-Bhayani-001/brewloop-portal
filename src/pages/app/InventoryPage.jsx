@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Archive, Boxes, CircleAlert, History, Pencil, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
@@ -6,6 +7,8 @@ import EmptyState from '../../components/EmptyState'
 import PageHeader from '../../components/PageHeader'
 import SearchInput from '../../components/SearchInput'
 import SegmentedControl from '../../components/SegmentedControl'
+import Insights from '../../features/inventory/Insights'
+import { unitPrice } from '../../features/inventory/costs'
 import Recipes from '../../features/inventory/Recipes'
 import StockDialog from '../../features/inventory/StockDialog'
 import StockHistory from '../../features/inventory/StockHistory'
@@ -30,7 +33,7 @@ function StockRow({ item, open }) {
         <h2 className="font-semibold wrap-anywhere">{item.name}</h2>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
-      <p className="mt-1 text-xs opacity-70">Updated {formatDateTime(item.updatedAt)}</p>
+      <p className="mt-1 text-xs opacity-70">{item.unitCost == null ? 'Cost missing' : unitPrice(item.unitCost, item.unit)} · Updated {formatDateTime(item.updatedAt)}</p>
     </div>
     <div className="flex flex-wrap items-baseline gap-x-4 xl:block">
       <p><strong className="tabular text-xl">{formatNumber(item.balance)} {item.unit}</strong> <span className="text-xs opacity-75">on hand</span></p>
@@ -47,27 +50,36 @@ function StockRow({ item, open }) {
 }
 
 export default function InventoryPage() {
-  const [tab, setTab] = useState('stock')
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view')
+  const tab = ['recipes', 'insights'].includes(view) ? view : 'stock'
+  const [days, setDays] = useState('30')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('active')
   const [dialog, setDialog] = useState(null)
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState(null)
-  const page = result?.revision === revision ? result : null
+  const page = result?.revision === revision && result.tab === tab ? result : null
   const items = page?.items ?? []
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    Promise.all([apiClient('/inventory', { signal }), tab === 'recipes' ? apiClient('/inventory/recipes', { signal }) : []])
-      .then(([items, recipes]) => { if (!signal.aborted) setResult({ revision, items, recipes }) })
-      .catch(() => { if (!signal.aborted) setResult({ revision, error: true }) })
+    const url = tab === 'recipes' ? '/inventory/recipes' : '/inventory/insights?days=' + days
+    Promise.all([apiClient('/inventory', { signal }), tab === 'stock' ? null : apiClient(url, { signal })])
+      .then(([items, details]) => { if (!signal.aborted) setResult({ revision, tab, items, details }) })
+      .catch(() => { if (!signal.aborted) setResult({ revision, tab, error: true }) })
     return () => controller.abort()
-  }, [revision, tab])
+  }, [revision, tab, days])
 
   function refresh() {
     setRevision(value => value + 1)
     window.dispatchEvent(new Event('brewloop-stock-changed'))
+  }
+
+  function switchTab(value) {
+    setParams(value === 'stock' ? {} : { view: value })
+    refresh()
   }
 
   function saved(kind) {
@@ -90,19 +102,23 @@ export default function InventoryPage() {
 
   return <>
     <PageHeader eyebrow="Manage" title="Inventory"
-      description={tab === 'stock' ? 'Set refill alerts and track stock changes from bills and manual counts.' :
+      description={tab === 'insights' ? 'Review profit, plan refills and track supplier costs.' : tab === 'stock' ? 'Set refill alerts and track stock changes from bills and manual counts.' :
         'Link menu items to ingredients. Serving estimates use current stock for each recipe separately.'}
       actions={<>
         <Button variant="secondary" size="icon" icon={RefreshCw} aria-label="Refresh inventory" onClick={refresh} />
         <Button icon={Plus} onClick={() => setDialog({ mode: 'opening' })}>Add item</Button>
       </>} />
-    <div className="mb-4">
-      <SegmentedControl label="Inventory view" value={tab} options={[{ value: 'stock', label: 'Stock' }, { value: 'recipes', label: 'Recipes' }]}
-        onChange={value => { setTab(value); refresh() }} />
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <SegmentedControl label="Inventory view" value={tab} options={[{ value: 'stock', label: 'Stock' },
+        { value: 'recipes', label: 'Recipes' }, { value: 'insights', label: 'Insights' }]} onChange={switchTab} />
+      {tab === 'insights' && <SegmentedControl size="sm" label="Report period" value={days}
+        options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }]}
+        onChange={value => { setDays(value); refresh() }} />}
     </div>
     {!page ? <p role="status">Loading stock…</p> : page.error ?
       <p role="alert" className="card p-5">Inventory unavailable. Try refreshing.</p> :
-      tab === 'recipes' ? <Recipes items={items} recipes={page.recipes} refresh={refresh} /> :
+      tab === 'insights' ? <Insights data={page.details} items={items} open={(item, mode, supplier) => setDialog({ item, mode, supplier })} recipes={() => switchTab('recipes')} /> :
+      tab === 'recipes' ? <Recipes items={items} recipes={page.details} refresh={refresh} /> :
       !items.length ? <section className="card"><EmptyState icon={Boxes} title="Start with your first stock count"
         description="Add beans, milk or cups and set a reorder level. We’ll flag items that need restocking." /></section> :
       <>

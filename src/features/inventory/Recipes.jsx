@@ -10,10 +10,18 @@ import SearchInput from '../../components/SearchInput'
 import { apiClient } from '../../services/apiClient'
 import { formatNumber } from '../../utils/format'
 import { toastShown } from '../ui/uiSlice'
+import { recipeCost, money, margin } from './costs'
 import { portion, servings } from './stock'
 
 function amount(row, stock) {
   return Number((row.quantity * portion(stock[row.id]?.unit).factor).toFixed(3))
+}
+
+function RecipePrice({ ingredients, stock, price }) {
+  const cost = recipeCost(ingredients, stock)
+  return <p className="mt-2 text-xs font-medium">{cost == null ? 'Set missing unit costs in Stock to see margin.' :
+    money(cost) + ' cost · ' + money(price) + ' menu price · ' + money(price - cost) + ' gross profit' +
+    (price > 0 ? ' · ' + margin(price, cost) + ' margin' : '')}</p>
 }
 
 function RecipeEditor({ item, stock, close, refresh }) {
@@ -78,6 +86,7 @@ function RecipeEditor({ item, stock, close, refresh }) {
       {complete && left != null && <p role="status" className="text-sm">{left
         ? 'Current stock covers ' + formatNumber(left) + (left === 1 ? ' serving.' : ' servings.')
         : 'Restock before selling this item. There isn’t enough for one serving.'}</p>}
+      {complete && rows.length > 0 && <RecipePrice ingredients={ingredients} stock={stock} price={item.price} />}
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
     </form>
   </Modal>
@@ -112,6 +121,7 @@ export default function Recipes({ items, recipes, refresh }) {
                 <p className="mt-1 text-sm wrap-anywhere opacity-75">{left === null ? 'No automatic deductions' :
                   item.ingredients.map(row => stock[row.id] ? formatNumber(amount(row, stock)) + ' ' +
                     portion(stock[row.id].unit).unit + ' ' + stock[row.id].name : 'Refresh inventory').join(' · ')}</p>
+                {left != null && <RecipePrice ingredients={item.ingredients} stock={stock} price={item.price} />}
               </div>
               <Button size="sm" variant={left === null ? 'secondary' : 'primary'} onClick={() => setEditing(item)}>
                 {left === null ? 'Add recipe' : 'Edit recipe'}

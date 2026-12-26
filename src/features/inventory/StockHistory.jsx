@@ -3,6 +3,7 @@ import Button from '../../components/Button'
 import Modal from '../../components/Modal'
 import { apiClient } from '../../services/apiClient'
 import { formatDateTime, formatNumber } from '../../utils/format'
+import { unitPrice } from './costs'
 import { actions } from './stock'
 
 export default function StockHistory({ item, close }) {
@@ -34,6 +35,8 @@ export default function StockHistory({ item, close }) {
           </div>
           <p className="text-xs opacity-75">{row.actor} · {formatDateTime(row.at)}</p>
           {row.totalInr != null && <p>Paid ₹{row.totalInr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>}
+          {row.unitCost != null && <p>Unit cost set to {unitPrice(row.unitCost, item.unit)}</p>}
+          {row.supplier && <p className="wrap-anywhere">Supplier · {row.supplier}</p>}
           {row.billId && <Button variant="ghost" size="sm" to={'/bills?bill=' + row.billId}>View bill · {row.billId.slice(0, 8)}</Button>}
           {row.note && <p className="wrap-anywhere">{row.note}</p>}
         </li>)}
