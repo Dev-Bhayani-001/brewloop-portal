@@ -17,7 +17,7 @@ const SearchInput = forwardRef(function SearchInput({ className = '', size = 'md
         value={value}
         onChange={onChange}
         className={`field-input [&::-webkit-search-cancel-button]:hidden ${
-          large ? 'h-14 rounded-2xl border-transparent pr-12 pl-13 text-[16px] shadow-soft' : 'pr-9 pl-10'
+          large ? `h-14 rounded-2xl border-transparent pl-13 text-[16px] shadow-soft ${value ? 'pr-12' : 'pr-4'}` : 'pr-9 pl-10'
         }`}
         {...props}
       />

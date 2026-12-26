@@ -1,7 +1,7 @@
 import { localMail } from '../../features/auth/access'
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, KeyRound } from 'lucide-react'
 
 import { otpEnabled, selfService } from '../../features/auth/localOtp'
@@ -10,10 +10,11 @@ import Button from '../../components/Button'
 import { TextField } from '../../components/Field'
 import { selectSession } from '../../app/selectors'
 import { errorCleared, login } from '../../features/auth/authSlice'
-import { homeFor } from '../../utils/permissions'
+import { signInDestination } from '../../utils/permissions'
 import { DEMO_ACCOUNTS } from '../../services/mockDb'
 
 export default function LoginPage() {
+  const { state } = useLocation()
   const dispatch = useDispatch()
   const session = useSelector(selectSession)
   const { status, error } = useSelector((state) => state.auth)
@@ -21,7 +22,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
-  if (session) return <Navigate to={session.mustResetPassword ? '/set-password' : homeFor(session.role)} replace />
+  if (session) return <Navigate to={signInDestination(session, state?.from)} replace />
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -36,12 +37,17 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <h2 className="display-title text-[44px] leading-none">Welcome back</h2>
-      <p className="mt-3 text-espresso-500 dark:text-cream-300/80">Sign in with your work email or phone number.</p>
-
-      {selfService && <Link to="/start" className="mt-4 inline-block font-medium underline underline-offset-4">New here? Set up your café</Link>}
-      {otpEnabled && <Button to="/join" variant="secondary" className="mt-5 w-full">Customer · Sign in or recover your wallet by OTP</Button>}
-      <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+      <h1 className="display-title text-4xl leading-none sm:text-[44px]">Welcome back</h1>
+      <p className="mt-3 text-espresso-500 dark:text-cream-300/80">Sign in with your email or phone number.</p>
+      {otpEnabled && (
+        <div className="mt-5 space-y-4">
+          <Button to="/join" variant="secondary" className="w-full">Open my wallet with OTP</Button>
+          <div className="flex items-center gap-3 text-xs text-espresso-500 dark:text-cream-300/80">
+            <span className="h-px flex-1 bg-current opacity-25" />Or use a password<span className="h-px flex-1 bg-current opacity-25" />
+          </div>
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <TextField
           label="Phone or email"
           placeholder="98250 11111 or you@cafe.in"
@@ -49,7 +55,6 @@ export default function LoginPage() {
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
           required
-          autoFocus
         />
         <div className="relative">
           <TextField
@@ -92,6 +97,7 @@ export default function LoginPage() {
           .
         </p>
       </form>
+      {selfService && <Link to="/start" className="mt-4 inline-block font-medium underline underline-offset-4">New here? Set up your café</Link>}
 
       <p className="mt-5 text-sm text-espresso-500 dark:text-cream-300/80">
         <Link to="/account/recover" className="font-medium underline underline-offset-4">Forgot your password?</Link>

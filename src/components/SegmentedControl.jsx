@@ -1,9 +1,9 @@
-export default function SegmentedControl({ options, value, onChange, size = 'md', label }) {
+export default function SegmentedControl({ options, value, onChange, size = 'md', label, wrapMobile = false }) {
   const pad = size === 'sm' ? 'px-2.5 py-1 text-[13px]' : 'px-3.5 py-1.5 text-sm'
   return (
     <div
-      className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-cream-200/60 p-1 transition-colors dark:bg-white/8 dark:ring-1 dark:ring-white/10"
-      role="tablist"
+      className={`inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-cream-200/60 p-1 transition-colors dark:bg-white/8 dark:ring-1 dark:ring-white/10 ${wrapMobile ? 'max-md:grid max-md:grid-cols-2 max-md:rounded-2xl max-md:[&_button]:px-1 max-md:[&_button]:py-2' : ''}`}
+      role="group"
       aria-label={label}
     >
       {options.map((option) => {
@@ -12,8 +12,8 @@ export default function SegmentedControl({ options, value, onChange, size = 'md'
           <button
             key={option.value}
             type="button"
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
+            aria-label={option.count == null ? undefined : `${option.label} (${option.count})`}
             onClick={() => onChange(option.value)}
             className={`rounded-full font-medium whitespace-nowrap transition ${pad} ${
               active

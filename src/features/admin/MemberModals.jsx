@@ -2,24 +2,31 @@ import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Check, Copy, KeyRound } from 'lucide-react'
 
+import useSave from '../../hooks/useSave'
 import Button from '../../components/Button'
 import { SelectField, TextField } from '../../components/Field'
 import Modal from '../../components/Modal'
-import { formatIndianPhone, isValidEmail, phoneDigits, phoneError } from '../customers/customerValidation'
-import { inviteMemberThunk, memberCreated } from './adminSlice'
+import { isValidEmail, phoneDigits, phoneError } from '../customers/customerValidation'
+import { inviteMemberThunk } from './adminSlice'
 
 /** Shows the one-time password so the admin can share it with the member. */
-export function CredentialsModal({ userId, title, onClose }) {
-  const user = useSelector((state) => state.admin.users.find((entry) => entry.id === userId))
+export function CredentialsModal({ user, title, onClose }) {
+  const [copyError, setCopyError] = useState(null)
   const [copied, setCopied] = useState(false)
   if (!user) return null
 
-  const message = `Hi ${user.name.split(' ')[0]}, your Brewloop login is ready.\nLogin: ${user.email || user.phone}\nOne-time password: ${user.demoPassword}\nYou'll set your own password when you first sign in.`
+  const message = `Hi ${user.name.split(' ')[0]}, your Brewloop login is ready.\nLogin: ${user.email || user.phone}\nOne-time password: ${user.temporaryPassword}\nYou'll set your own password when you first sign in.`
 
   const copy = async () => {
-    await navigator.clipboard?.writeText(message)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(message)
+      setCopyError(null)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+      setCopyError('Copy unavailable. Select and copy the details above manually.')
+    }
   }
 
   return (
@@ -27,6 +34,7 @@ export function CredentialsModal({ userId, title, onClose }) {
       open
       onClose={onClose}
       size="sm"
+      error={copyError}
       title={title}
       description="Share these details with the member. The password works once."
       footer={
@@ -39,7 +47,7 @@ export function CredentialsModal({ userId, title, onClose }) {
       }
     >
       <div className="rounded-xl bg-cream-50 p-4 ring-1 ring-cream-200">
-        <dl className="space-y-3 text-sm">
+        <dl className="space-y-3 text-sm wrap-anywhere">
           <div>
             <dt className="text-xs text-espresso-500">Member</dt>
             <dd className="font-medium">{user.name}</dd>
@@ -50,15 +58,15 @@ export function CredentialsModal({ userId, title, onClose }) {
           </div>
           <div>
             <dt className="text-xs text-espresso-500">One-time password</dt>
-            <dd className="mt-1 inline-flex items-center gap-2 rounded-lg bg-espresso-900 px-3 py-1.5 font-mono text-lg tracking-wider text-cream-50">
+            <dd className="mt-1 inline-flex max-w-full items-center gap-2 rounded-lg bg-espresso-900 px-3 py-1.5 font-mono text-lg tracking-wider text-cream-50">
               <KeyRound className="size-4 text-roast-400" />
-              {user.demoPassword}
+              {user.temporaryPassword}
             </dd>
           </div>
         </dl>
       </div>
       <p className="mt-4 text-[13px] text-espresso-500">
-        In production this is sent by SMS/email automatically; it's shown here for the demo.
+        Copy these details before closing. You’ll need to reset the password to generate another one.
       </p>
     </Modal>
   )
@@ -66,13 +74,14 @@ export function CredentialsModal({ userId, title, onClose }) {
 
 const EMPTY_MEMBER = { name: '', phone: '', email: '', role: 'staff' }
 
-export function AddMemberModal({ businessId, businessOptions, onClose, onCreated }) {
+export function AddMemberModal({ businessId, businessOptions, defaultRole = 'staff', onClose, onCreated }) {
   const dispatch = useDispatch()
   const users = useSelector((state) => state.admin.users)
-  const [form, setForm] = useState({ ...EMPTY_MEMBER, businessId: businessId ?? businessOptions?.[0]?.value })
+  const [form, setForm] = useState({ ...EMPTY_MEMBER, role: defaultRole, businessId: businessId ?? businessOptions?.[0]?.value })
   const [error, setError] = useState(null)
   const set = (field) => (event) => setForm({ ...form, [field]: event.target.value })
 
+  const save = useSave()
   const submit = async (event) => {
     event.preventDefault()
     const email = form.email.trim().toLowerCase()
@@ -86,7 +95,7 @@ export function AddMemberModal({ businessId, businessOptions, onClose, onCreated
     else if (users.some((user) => user.email.toLowerCase() === email)) nextErrors.email = 'This email is already in use.'
     if (!form.businessId) nextErrors.businessId = 'Choose a business.'
     if (Object.keys(nextErrors).length) return setError(nextErrors)
-    try {
+    return save.run(async () => {
       const res = await dispatch(
         inviteMemberThunk({
           businessId: form.businessId,
@@ -96,33 +105,24 @@ export function AddMemberModal({ businessId, businessOptions, onClose, onCreated
           email,
         }),
       ).unwrap()
-      onCreated(res.id)
-    } catch {
-      const action = dispatch(
-        memberCreated({
-          businessId: form.businessId,
-          role: form.role,
-          name: form.name.trim(),
-          phone: formatIndianPhone(form.phone),
-          email,
-        }),
-      )
-      onCreated(action.payload.id)
-    }
+      onCreated(res)
+    })
   }
 
   return (
     <Modal
       open
       onClose={onClose}
+      busy={save.saving}
+      error={save.error}
       title="Add member"
-      description="They'll get a one-time password and set their own on first login."
+      description="You’ll get a temporary password to share privately with this member."
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" disabled={save.saving} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form="member-form">
+          <Button loading={save.saving} type="submit" form="member-form">
             Create login
           </Button>
         </>

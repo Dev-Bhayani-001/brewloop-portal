@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Info, Minus, Plus, ReceiptText, ShoppingBag } from 'lucide-react'
 
+import useSave from '../../hooks/useSave'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
 import { SelectField, TextField } from '../../components/Field'
@@ -10,12 +11,14 @@ import SegmentedControl from '../../components/SegmentedControl'
 import StampProgress from '../../components/StampProgress'
 import Switch from '../../components/Switch'
 import { selectCategories, selectCurrentBusiness, selectItems, selectLookups, selectOffers } from '../../app/selectors'
-import { REWARD_TYPES, RULE_TYPES, describeRule } from '../../features/offers/offersEngine'
-import { offerSaved, saveOfferThunk } from '../../features/offers/offersSlice'
+import { REWARD_TYPES, RULE_TYPES, describeRule, offerStatus } from '../../features/offers/offersEngine'
+import { saveOfferThunk } from '../../features/offers/offersSlice'
 import { toastShown } from '../../features/ui/uiSlice'
 import { toDateInputValue } from '../../utils/format'
 
 const RULE_ICONS = { bill_count: ReceiptText, item_count: ShoppingBag }
+
+const focusError = element => element?.focus()
 
 const NEW_OFFER = {
   name: '',
@@ -109,6 +112,7 @@ export default function OfferEditorPage() {
 
   const existing = offerId ? offers.find((offer) => offer.id === offerId) : null
   const [form, setForm] = useState(() => (existing ? { ...existing } : NEW_OFFER))
+  const request = useSave()
   const [submitted, setSubmitted] = useState(false)
 
   if (offerId && !existing) return <EmptyState title="Offer not found" />
@@ -137,19 +141,25 @@ export default function OfferEditorPage() {
       minBillValue: Number(form.minBillValue) || 0,
       scopeId: form.scopeType === 'bill' ? null : form.scopeId,
     }
-    try {
-      await dispatch(saveOfferThunk(payload)).unwrap()
-    } catch {
-      dispatch(offerSaved(payload))
-    }
-    dispatch(toastShown(existing ? 'Offer updated' : 'Offer created — it applies from the next bill'))
-    navigate('/offers')
+    return request.run(async () => {
+      const saved = await dispatch(saveOfferThunk(payload)).unwrap()
+      dispatch(toastShown({
+        title: existing ? 'Offer updated' : 'Offer created',
+        description: `${saved.name} · ${offerStatus(saved).label}`,
+      }))
+      navigate('/offers')
+    })
   }
 
   const previewOffer = { ...form, threshold: Number(form.threshold) || 1, rewardValue: Number(form.rewardValue) }
 
   return (
     <form onSubmit={save}>
+      {request.error && (
+        <p role="alert" tabIndex={-1} ref={focusError} className="mb-3 text-red-700 dark:text-red-300">
+          {request.error}
+        </p>
+      )}
       <Link to="/offers" className="mb-4 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-espresso-500 hover:bg-white hover:text-espresso-900">
         <ArrowLeft className="size-4" /> Offers
       </Link>
@@ -159,11 +169,11 @@ export default function OfferEditorPage() {
           <label className="flex items-center gap-2 text-sm text-espresso-700">
             <Switch checked={form.active} onChange={(active) => set({ active })} label="Active" /> Active
           </label>
-          <Button type="submit">{existing ? 'Save changes' : 'Create offer'}</Button>
+          <Button loading={request.saving} type="submit">{existing ? 'Save changes' : 'Create offer'}</Button>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           <Section step={1} title="How customers earn">
             <TextField
@@ -202,7 +212,7 @@ export default function OfferEditorPage() {
                   { value: 'item', label: 'One item' },
                 ]}
               />
-              {showError('scopeType') && <p className="mt-1.5 text-[13px] text-red-700">{errors.scopeType}</p>}
+              {showError('scopeType') && <p className="mt-1.5 text-[13px] text-red-700 dark:text-red-300">{errors.scopeType}</p>}
               {form.scopeType !== 'bill' && (
                 <SelectField
                   className="mt-3 sm:max-w-sm"
@@ -299,7 +309,7 @@ export default function OfferEditorPage() {
                 />
               ))}
             </div>
-            {showError('rewardType') && <p className="mt-2 text-[13px] text-red-700">{errors.rewardType}</p>}
+            {showError('rewardType') && <p className="mt-2 text-[13px] text-red-700 dark:text-red-300">{errors.rewardType}</p>}
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {REWARD_TYPES[form.rewardType].needsValue && (
                 <TextField
@@ -333,14 +343,14 @@ export default function OfferEditorPage() {
               <TextField
                 label="Starts"
                 type="date"
-                value={form.validFrom}
+                value={form.validFrom ?? ''}
                 onChange={(event) => set({ validFrom: event.target.value })}
               />
               <TextField
                 label="Ends"
                 hint="Leave empty to run until you pause it."
                 type="date"
-                value={form.validTo}
+                value={form.validTo ?? ''}
                 onChange={(event) => set({ validTo: event.target.value })}
                 error={showError('validTo')}
               />

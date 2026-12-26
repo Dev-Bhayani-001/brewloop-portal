@@ -67,7 +67,7 @@ export default function AdminMembersPage() {
       </div>
 
       <div className="card overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="admin-list w-full md:min-w-[760px] text-left text-sm">
           <thead className="border-b border-cream-200 text-[11px] font-medium tracking-[0.12em] text-espresso-500 uppercase">
             <tr>
               <th className="px-5 py-3 font-medium">Member</th>
@@ -102,31 +102,32 @@ export default function AdminMembersPage() {
                     <span className="ml-2 text-xs text-amber-700">{member.failedLogins} failed</span>
                   )}
                 </td>
-                <td className="px-5 py-3 text-espresso-600">{formatRelative(member.createdAt)}</td>
+                <td className="px-5 py-3 text-espresso-600"><span className="md:hidden">Joined </span>{formatRelative(member.createdAt)}</td>
                 <td className="px-5 py-3">
                   <MemberActions
                     member={member}
-                    onPasswordReset={(userId) => setCredentials({ userId, title: 'Password reset' })}
+                    onPasswordReset={(user) => setCredentials({ user, title: 'Password reset' })}
                   />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        {!filtered.length && <p role="status" className="p-5 text-sm">No members found.</p>}
       </div>
 
       {adding && (
         <AddMemberModal
           businessOptions={businesses.map((business) => ({ value: business.id, label: business.name }))}
           onClose={() => setAdding(false)}
-          onCreated={(userId) => {
+          onCreated={(user) => {
             setAdding(false)
-            setCredentials({ userId, title: 'Login created' })
+            setCredentials({ user, title: 'Login created' })
           }}
         />
       )}
       {credentials && (
-        <CredentialsModal userId={credentials.userId} title={credentials.title} onClose={() => setCredentials(null)} />
+        <CredentialsModal user={credentials.user} title={credentials.title} onClose={() => setCredentials(null)} />
       )}
     </>
   )

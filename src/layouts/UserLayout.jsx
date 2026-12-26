@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import useWorkspace from '../hooks/useWorkspace'
+import { useSelector } from 'react-redux'
 import { CreditCard, ReceiptText, Sparkles } from 'lucide-react'
 
 import AppShell from './AppShell'
@@ -7,18 +7,12 @@ import SidebarCafeCard from '../features/loyalty/SidebarCafeCard'
 import { selectCustomerCards } from '../app/selectors'
 import { fetchPortalData } from '../features/loyalty/portalThunks'
 
+const loaders = [fetchPortalData]
+
 export default function UserLayout() {
-  const dispatch = useDispatch()
+  const workspace = useWorkspace(loaders, true)
   const cards = useSelector(selectCustomerCards)
   const rewardCount = cards.reduce((sum, entry) => sum + entry.availableRewards.length, 0)
-
-  useEffect(() => {
-    dispatch(fetchPortalData())
-    // Pick up a new QR enrollment or a sale made in another tab.
-    const refresh = () => dispatch(fetchPortalData())
-    window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
-  }, [dispatch])
 
   const navigation = [
     {
@@ -41,6 +35,7 @@ export default function UserLayout() {
 
   return (
     <AppShell
+      workspace={workspace}
       navigation={navigation}
       header={({ onNavigate }) => <SidebarCafeCard onNavigate={onNavigate} />}
       mobileTabs={mobileTabs}

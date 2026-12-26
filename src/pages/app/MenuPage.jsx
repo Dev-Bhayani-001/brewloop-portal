@@ -1,34 +1,26 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Check, Coffee, Flame, FolderPlus, ImagePlus, Leaf, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Check, Coffee, Flame, FolderPlus, Leaf, Pencil, Plus, Trash2 } from 'lucide-react'
 
 import Badge from '../../components/Badge'
+import useSave from '../../hooks/useSave'
+import ConfirmAction from '../../components/ConfirmAction'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
 import { SelectField, TextAreaField, TextField } from '../../components/Field'
-import ImageCropModal from '../../components/ImageCropModal'
 import Modal from '../../components/Modal'
 import PageHeader from '../../components/PageHeader'
 import Switch from '../../components/Switch'
 import { selectCategories, selectCurrentBusiness, selectItems } from '../../app/selectors'
 import {
-  categoryAdded,
   createCategoryThunk,
   deleteItemThunk,
-  itemDeleted,
-  itemSaved,
-  itemToggled,
   saveItemThunk,
   toggleItemThunk,
 } from '../../features/menu/menuSlice'
 import { toastShown } from '../../features/ui/uiSlice'
 import { formatCurrency } from '../../utils/format'
 import { categoryIcon } from '../../utils/categoryIcon'
-import { IMAGE_TYPES, imageFileError } from '../../utils/image'
-
-// Menu cards show images large, so they need more pixels than a small avatar.
-const MENU_IMAGE_SIDE = 480
-
 const DIETARY_OPTIONS = [
   'Healthy',
   'Vegan',
@@ -153,12 +145,10 @@ function MenuItemCard({ item, icon: Icon, onEdit, onToggle, onDelete }) {
 function ItemModal({ item, categories, defaultCategoryId, onClose, onDelete }) {
   const dispatch = useDispatch()
   const business = useSelector(selectCurrentBusiness)
-  const imageInputRef = useRef(null)
   const [form, setForm] = useState({
     name: item?.name ?? '',
     price: item?.price ?? '',
     categoryId: item?.categoryId ?? defaultCategoryId ?? categories[0]?.id,
-    image: item?.image ?? null,
     description: item?.description ?? '',
     calories: item?.calories ?? '',
     healthy: item?.healthy ?? false,
@@ -167,7 +157,6 @@ function ItemModal({ item, categories, defaultCategoryId, onClose, onDelete }) {
 
   const items = useSelector(selectItems)
   const [errors, setErrors] = useState({})
-  const [cropFile, setCropFile] = useState(null)
 
   const toggleDietaryTag = (tag) => {
     setForm((current) => {
@@ -193,15 +182,7 @@ function ItemModal({ item, categories, defaultCategoryId, onClose, onDelete }) {
     }))
   }
 
-  const chooseImage = (event) => {
-    const file = event.target.files?.[0]
-    event.target.value = '' // Lets the same file be picked again after removing it.
-    if (!file) return
-    const image = imageFileError(file) ?? undefined
-    setErrors((current) => ({ ...current, image }))
-    if (!image) setCropFile(file)
-  }
-
+  const save = useSave()
   const submit = async (event) => {
     event.preventDefault()
     const name = form.name.trim().replace(/\s+/g, ' ')
@@ -231,35 +212,35 @@ function ItemModal({ item, categories, defaultCategoryId, onClose, onDelete }) {
       name,
       price: Math.round(price * 100) / 100,
       categoryId: form.categoryId,
-      image: form.image,
       description: form.description.trim() || null,
       calories: caloriesNum,
       healthy: Boolean(form.healthy),
       dietary: form.dietary,
     }
-    try {
+    return save.run(async () => {
       await dispatch(saveItemThunk(payload)).unwrap()
-    } catch {
-      dispatch(itemSaved(payload))
-    }
-    dispatch(toastShown(item ? 'Item updated' : 'Item added to menu'))
-    onClose()
+      dispatch(toastShown(item ? 'Item updated' : 'Item added to menu'))
+      onClose()
+    })
   }
 
   return (
     <Modal
       open
       onClose={onClose}
+      busy={save.saving}
+      error={save.error}
       size="md"
       title={item ? 'Edit item' : 'Add item'}
       description={item ? 'Price changes only affect new bills — past bills keep the old price.' : undefined}
       footer={
-        <div className="flex w-full items-center justify-between gap-2">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
           {item ? (
             <Button
               variant="danger"
               size="sm"
               icon={Trash2}
+              disabled={save.saving}
               onClick={() => {
                 onClose()
                 onDelete(item)
@@ -269,10 +250,10 @@ function ItemModal({ item, categories, defaultCategoryId, onClose, onDelete }) {
             </Button>
           ) : <span />}
           <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="ghost" disabled={save.saving} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" form="item-form">
+            <Button loading={save.saving} type="submit" form="item-form">
               Save
             </Button>
           </div>
@@ -371,65 +352,18 @@ function ItemModal({ item, categories, defaultCategoryId, onClose, onDelete }) {
           rows={2}
           hint="Ingredients, taste profile, or allergen information"
         />
-
-        <div>
-          <p className="field-label">Image (optional)</p>
-          <div className="flex items-center gap-3">
-            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-cream-300 bg-cream-50 text-espresso-400 dark:border-white/15 dark:bg-white/5">
-              {form.image ? (
-                <img src={form.image} alt="Item preview" className="size-full object-cover" />
-              ) : (
-                <ImagePlus className="size-5" strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </div>
-            <input
-              ref={imageInputRef}
-              type="file"
-              accept={IMAGE_TYPES.join(',')}
-              className="hidden"
-              onChange={chooseImage}
-            />
-            <Button variant="secondary" size="sm" onClick={() => imageInputRef.current?.click()}>
-              {form.image ? 'Replace' : 'Upload image'}
-            </Button>
-            {form.image && (
-              <Button variant="ghost" size="sm" onClick={() => setForm({ ...form, image: null })}>
-                Remove
-              </Button>
-            )}
-          </div>
-          {errors.image ? (
-            <p role="alert" className="mt-1.5 text-[13px] font-medium text-red-700 dark:text-red-400">
-              {errors.image}
-            </p>
-          ) : (
-            <p className="mt-1.5 text-[13px] text-espresso-500">PNG, JPG or WebP, up to 10 MB.</p>
-          )}
-        </div>
       </form>
-      {cropFile && (
-        <ImageCropModal
-          file={cropFile}
-          shape="square"
-          outputSide={MENU_IMAGE_SIDE}
-          onCancel={() => setCropFile(null)}
-          onCrop={(image) => {
-            setForm((current) => ({ ...current, image }))
-            setCropFile(null)
-          }}
-        />
-      )}
     </Modal>
   )
 }
 
 function CategoryModal({ onClose }) {
   const dispatch = useDispatch()
-  const business = useSelector(selectCurrentBusiness)
   const categories = useSelector(selectCategories)
   const [name, setName] = useState('')
   const [error, setError] = useState(null)
 
+  const save = useSave()
   const submit = async (event) => {
     event.preventDefault()
     const trimmed = name.trim().replace(/\s+/g, ' ')
@@ -437,23 +371,23 @@ function CategoryModal({ onClose }) {
     if (categories.some((category) => category.name.toLowerCase() === trimmed.toLowerCase())) {
       return setError('This category already exists.')
     }
-    try {
+    return save.run(async () => {
       await dispatch(createCategoryThunk({ name: trimmed })).unwrap()
-    } catch {
-      dispatch(categoryAdded({ businessId: business.id, name: trimmed }))
-    }
-    dispatch(toastShown('Category added'))
-    onClose()
+      dispatch(toastShown('Category added'))
+      onClose()
+    })
   }
 
   return (
     <Modal
       open
       onClose={onClose}
+      busy={save.saving}
+      error={save.error}
       size="sm"
       title="New category"
       footer={
-        <Button type="submit" form="category-form">
+        <Button loading={save.saving} type="submit" form="category-form">
           Add category
         </Button>
       }
@@ -476,33 +410,6 @@ function CategoryModal({ onClose }) {
   )
 }
 
-function DeleteConfirmModal({ item, onConfirm, onCancel }) {
-  if (!item) return null
-  return (
-    <Modal
-      open
-      onClose={onCancel}
-      size="sm"
-      title={`Delete ${item.name}?`}
-      description="This will permanently remove the item from your menu."
-      footer={
-        <>
-          <Button variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button variant="danger" icon={Trash2} onClick={onConfirm}>
-            Delete item
-          </Button>
-        </>
-      }
-    >
-      <p className="text-sm text-espresso-600 dark:text-cream-200">
-        Are you sure you want to delete <strong className="text-espresso-900 dark:text-cream-50">{item.name}</strong>? Past bills and loyalty history will remain safe.
-      </p>
-    </Modal>
-  )
-}
-
 export default function MenuPage() {
   const dispatch = useDispatch()
   const categories = useSelector(selectCategories)
@@ -513,16 +420,10 @@ export default function MenuPage() {
 
   const activeCount = items.filter((item) => item.active).length
 
-  const confirmDelete = async () => {
-    if (deletingItem) {
-      try {
-        await dispatch(deleteItemThunk(deletingItem.id)).unwrap()
-      } catch {
-        dispatch(itemDeleted(deletingItem.id))
-      }
-      dispatch(toastShown(`Deleted "${deletingItem.name}"`))
-      setDeletingItem(null)
-    }
+  const confirmDelete = async (item) => {
+    await dispatch(deleteItemThunk(item.id)).unwrap()
+    dispatch(toastShown(`Deleted "${item.name}"`))
+    setDeletingItem(null)
   }
 
   return (
@@ -573,8 +474,8 @@ export default function MenuPage() {
                         onToggle={async () => {
                           try {
                             await dispatch(toggleItemThunk({ id: item.id, active: !item.active })).unwrap()
-                          } catch {
-                            dispatch(itemToggled(item.id))
+                          } catch (error) {
+                            dispatch(toastShown({ tone: 'error', title: 'Availability unchanged', description: String(error) }))
                           }
                         }}
                         onDelete={() => setDeletingItem(item)}
@@ -618,11 +519,15 @@ export default function MenuPage() {
       )}
       {addingCategory && <CategoryModal onClose={() => setAddingCategory(false)} />}
       {deletingItem && (
-        <DeleteConfirmModal
-          item={deletingItem}
-          onConfirm={confirmDelete}
-          onCancel={() => setDeletingItem(null)}
-        />
+        <ConfirmAction
+          title={`Delete ${deletingItem.name}?`}
+          action="Delete item"
+          danger
+          onConfirm={() => confirmDelete(deletingItem)}
+          onClose={() => setDeletingItem(null)}
+        >
+          This removes the item from the menu. Past bills and loyalty history will stay intact.
+        </ConfirmAction>
       )}
     </>
   )

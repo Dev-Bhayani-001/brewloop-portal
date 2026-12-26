@@ -189,11 +189,12 @@ export default function UserLoyaltyPage() {
   if (!activeEntry) {
     return (
       <>
+        <h1 className="display-title mb-4 text-4xl">My loyalty cards</h1>
         <ClaimCard />
         <EmptyState
         icon={HelpCircle}
-        title="No loyalty cards found"
-        description="You do not have any active café loyalty cards linked to this account yet."
+        title="Get your first loyalty card"
+        description="Scan the BrewLoop QR code at a participating café or ask the team at the counter for a card."
         />
       </>
     )

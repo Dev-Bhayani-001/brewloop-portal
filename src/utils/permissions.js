@@ -31,3 +31,14 @@ export const homeFor = (role) => {
   return '/'
 }
 
+
+// Only return to local routes captured by RequireAuth. The route guards still check permissions.
+export function signInDestination(session, from) {
+  if (session.mustResetPassword) return '/set-password'
+  const { pathname, search = '', hash = '' } = from ?? {}
+  if (typeof pathname !== 'string' || !/^\/(?!\/)/.test(pathname) || /[\\\s?#]/.test(pathname) ||
+      (search && !String(search).startsWith('?')) || (hash && !String(hash).startsWith('#'))) {
+    return homeFor(session.role)
+  }
+  return { pathname, search, hash }
+}

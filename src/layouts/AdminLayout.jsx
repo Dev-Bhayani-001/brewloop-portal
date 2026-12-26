@@ -1,7 +1,8 @@
-import { useCallback, useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useCallback } from 'react'
+import { useSelector } from 'react-redux'
 import { Building2, Gem, History, ShieldAlert, Plus, UsersRound } from 'lucide-react'
 
+import useWorkspace from '../hooks/useWorkspace'
 import AppShell from './AppShell'
 import { fetchBusinesses, fetchMembers } from '../features/admin/adminSlice'
 
@@ -35,14 +36,11 @@ function AdminHeader() {
   )
 }
 
-export default function AdminLayout() {
-  const dispatch = useDispatch()
-  const businesses = useSelector((state) => state.admin.businesses)
+const loaders = [fetchBusinesses, fetchMembers]
 
-  useEffect(() => {
-    dispatch(fetchBusinesses())
-    dispatch(fetchMembers())
-  }, [dispatch])
+export default function AdminLayout() {
+  const workspace = useWorkspace(loaders)
+  const businesses = useSelector((state) => state.admin.businesses)
 
   // Palette rows for businesses, so admins can jump straight to one.
   const searchBusinesses = useCallback(
@@ -59,5 +57,5 @@ export default function AdminLayout() {
     [businesses],
   )
 
-  return <AppShell navigation={navigation} header={<AdminHeader />} commands={commands} searchPeople={searchBusinesses} peopleLabel="Businesses" />
+  return <AppShell workspace={workspace} navigation={navigation} header={<AdminHeader />} commands={commands} searchPeople={searchBusinesses} peopleLabel="Businesses" />
 }

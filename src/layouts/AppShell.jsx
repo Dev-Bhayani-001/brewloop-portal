@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Component, useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Command, LogOut, Menu as MenuIcon, Search, X } from 'lucide-react'
@@ -14,7 +14,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import Toaster from '../components/Toaster'
 import { selectCurrentUser } from '../app/selectors'
 import { signOut } from '../features/auth/authSlice'
-import EditProfileModal from '../features/auth/EditProfileModal'
+import ProfileModal from '../features/auth/ProfileModal'
 import { ROLE_LABELS } from '../utils/permissions'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -54,7 +54,7 @@ function SidebarContent({ navigation, header, onNavigate, onOpenPalette, minimal
   const user = useSelector(selectCurrentUser)
   const dispatch = useDispatch()
   const navigate = useNavigate()
-  const [editingProfile, setEditingProfile] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
 
   return (
     <div className="flex h-full flex-col rounded-3xl bg-espresso-900 px-3 py-5">
@@ -98,10 +98,10 @@ function SidebarContent({ navigation, header, onNavigate, onOpenPalette, minimal
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setEditingProfile(true)}
+            onClick={() => setProfileOpen(true)}
             className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl p-1 text-left transition hover:bg-white/10"
-            aria-label={`Edit profile: ${user?.name}`}
-            title="Edit profile"
+            aria-label={`My account: ${user?.name}`}
+            title="My account"
           >
             <Avatar name={user?.name} src={user?.avatar} />
             <span className="min-w-0 flex-1">
@@ -123,16 +123,33 @@ function SidebarContent({ navigation, header, onNavigate, onOpenPalette, minimal
           </button>
         </div>
       </div>
-      {editingProfile && <EditProfileModal onClose={() => setEditingProfile(false)} />}
+      {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
     </div>
   )
 }
 
-/**
- * Responsive shell: floating dark sidebar on desktop, slide-over drawer on mobile,
- * an optional floating tab bar for the counter flow, and a global ⌘K palette.
- */
-export default function AppShell({ navigation, header, mobileTabs, commands, searchPeople, peopleLabel, minimalChrome = false }) {
+// Recover one route without losing the sidebar or a pending checkout journal.
+class PageBoundary extends Component {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <section className="card space-y-3 p-6" role="alert">
+        <h1 className="display-title text-3xl">This page couldn’t open</h1>
+        <p className="text-sm">Try reloading or use the menu to open another page. If you were saving a bill, check the bill history before starting over.</p>
+        <button className="font-medium underline" onClick={() => window.location.reload()}>Reload page</button>
+      </section>
+    )
+  }
+}
+
+export default function AppShell({ workspace, navigation, header, mobileTabs, commands, searchPeople, peopleLabel, minimalChrome = false }) {
+  const drawer = useRef(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const location = useLocation()
@@ -142,9 +159,21 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
   const bell = <AlertBell to={alerts} count={count} />
 
   useEffect(() => {
+    if (!drawerOpen) return
+    const desktop = window.matchMedia('(min-width: 64rem)')
+    const dialog = drawer.current
+    const close = () => dialog.close()
+    dialog.showModal()
+    desktop.addEventListener('change', close)
+    return () => desktop.removeEventListener('change', close)
+  }, [drawerOpen])
+
+  useEffect(() => {
     const onKey = (event) => {
+      if (document.querySelector('dialog[open]') && !drawer.current?.open) return
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        drawer.current?.close()
         setPaletteOpen((open) => !open)
       }
     }
@@ -181,6 +210,8 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
             onClick={() => setDrawerOpen(true)}
             className="flex size-9 items-center justify-center rounded-full bg-white text-espresso-900 shadow-card dark:bg-[#1e1b18] dark:text-cream-50"
             aria-label="Open menu"
+            aria-expanded={drawerOpen}
+            aria-haspopup="dialog"
           >
             <MenuIcon className="size-4" />
           </button>
@@ -188,29 +219,34 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
       </div>
 
       {drawerOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-espresso-950/50 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute inset-y-2 left-2 w-72 animate-pop-in">
+        <dialog
+          ref={drawer}
+          onClose={() => setDrawerOpen(false)}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-espresso-950/50 backdrop:backdrop-blur-sm"
+          aria-label="Menu"
+          onClick={(event) => { if (event.target === drawer.current) drawer.current.close() }}
+        >
+          <div className="absolute inset-y-2 left-2 w-72 max-w-[calc(100%-1rem)] animate-pop-in">
             <SidebarContent
               navigation={navigation}
               header={header}
               minimalChrome={minimalChrome}
-              onNavigate={() => setDrawerOpen(false)}
+              onNavigate={() => drawer.current.close()}
               onOpenPalette={() => {
-                setDrawerOpen(false)
+                drawer.current.close()
                 setPaletteOpen(true)
               }}
             />
             <button
               type="button"
-              onClick={() => setDrawerOpen(false)}
+              onClick={() => drawer.current.close()}
               className="absolute top-4 right-3 flex size-9 items-center justify-center rounded-full bg-white/10 text-cream-50"
               aria-label="Close menu"
             >
               <X className="size-5" />
             </button>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* Desktop top header with prominent Theme Switcher */}
@@ -225,7 +261,13 @@ export default function AppShell({ navigation, header, mobileTabs, commands, sea
       )}
 
       <main key={location.pathname} className={`mx-auto max-w-7xl animate-pop-in px-4 pt-4 pb-32 sm:px-6 lg:px-8 lg:pb-12 ${minimalChrome ? 'lg:pt-3' : 'lg:pt-6'}`}>
-        <Outlet />
+        {workspace.failed && (
+          <div role="alert" className="card mb-4 flex flex-wrap items-center justify-between gap-3 p-5 text-sm">
+            <p>{workspace.ready ? 'Updates unavailable. Your data may be out of date.' : 'Couldn’t load your data. Check your connection and try again.'}</p>
+            <button className="rounded-full px-4 py-2 font-semibold underline" onClick={workspace.retry}>Retry</button>
+          </div>
+        )}
+        {workspace.ready ? <PageBoundary><Outlet /></PageBoundary> : !workspace.failed && <p role="status" className="p-6 text-center">Loading…</p>}
         <LegalFooter className="mt-10" />
       </main>
 

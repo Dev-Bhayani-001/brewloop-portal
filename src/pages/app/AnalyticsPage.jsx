@@ -17,7 +17,7 @@ const PRESETS = { 7: 'Last 7 days', 30: 'Last 30 days', 90: 'Last 90 days' }
 
 function Panel({ title, description, actions, children, className = '' }) {
   return (
-    <section className={`card p-5 sm:p-6 ${className}`}>
+    <section className={`card min-w-0 p-4 sm:p-6 ${className}`}>
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="display-title text-[22px] leading-tight">{title}</h2>
@@ -153,7 +153,7 @@ export default function AnalyticsPage() {
             <StatTile label="Average bill" value={formatCurrency(data.averageBill)} icon={ShoppingBag} />
           </section>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Panel title="Bills per day" description="Hover a bar for that day's total." className="lg:col-span-2">
               <DailyBarChart data={data.daily} />
             </Panel>
@@ -165,7 +165,7 @@ export default function AnalyticsPage() {
             </Panel>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Panel
               title="Most-selling items"
               actions={
@@ -202,12 +202,13 @@ export default function AnalyticsPage() {
             </Panel>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Panel
               title="Top customers"
               actions={
                 <SegmentedControl
                   size="sm"
+                  label="Rank customers by"
                   value={customerMetric}
                   onChange={setCustomerMetric}
                   options={[
@@ -227,7 +228,7 @@ export default function AnalyticsPage() {
                       <Link to={`/customers/${row.customer.id}`} className="flex-1 truncate font-medium hover:underline">
                         {row.customer.name}
                       </Link>
-                      <span className="tabular w-16 text-right text-espresso-600">{row.visits} bills</span>
+                      <span className="tabular w-16 text-right text-espresso-600">{row.visits} {row.visits === 1 ? 'bill' : 'bills'}</span>
                       <span className="tabular w-20 text-right font-medium">{formatCurrency(row.spend)}</span>
                     </li>
                   ))}
@@ -235,13 +236,13 @@ export default function AnalyticsPage() {
             </Panel>
 
             <Panel title="Offer performance" description="Rewards earned in this period and how many have since been redeemed. Cancelled rewards excluded.">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm max-sm:text-xs max-sm:[&_th]:text-[10px] max-sm:[&_th]:tracking-normal">
                 <thead className="text-left text-[12px] tracking-wide text-espresso-500 uppercase">
                   <tr>
                     <th className="pb-2 font-medium">Offer</th>
                     <th className="pb-2 text-right font-medium">Earned</th>
                     <th className="pb-2 text-right font-medium">Redeemed</th>
-                    <th className="w-28 pb-2 pl-4 font-medium">Rate</th>
+                    <th className="w-11 pb-2 pl-2 font-medium sm:w-28 sm:pl-4">Rate</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-cream-200">
@@ -249,12 +250,12 @@ export default function AnalyticsPage() {
                     const rate = earned ? redeemed / earned : 0
                     return (
                       <tr key={offer.id}>
-                        <td className="py-2.5 font-medium">{offer.name}</td>
+                        <td className="py-2.5 pr-1 font-medium wrap-anywhere">{offer.name}</td>
                         <td className="tabular py-2.5 text-right">{earned}</td>
                         <td className="tabular py-2.5 text-right">{redeemed}</td>
-                        <td className="py-2.5 pl-4">
+                        <td className="py-2.5 pl-2 sm:pl-4">
                           <div className="flex items-center gap-2">
-                            <div className="h-1.5 flex-1 rounded-full bg-cream-100">
+                            <div className="hidden h-1.5 flex-1 rounded-full bg-cream-100 sm:block">
                               <div className="h-full rounded-full bg-[#cf5f22]" style={{ width: `${rate * 100}%` }} />
                             </div>
                             <span className="tabular w-9 text-right text-xs text-espresso-600">

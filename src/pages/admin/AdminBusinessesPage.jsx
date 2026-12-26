@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Building2, ImagePlus, Plus, Store, Users } from 'lucide-react'
 
 import Badge from '../../components/Badge'
+import useSave from '../../hooks/useSave'
 import Button from '../../components/Button'
 import { TextField } from '../../components/Field'
 import ImageCropModal from '../../components/ImageCropModal'
@@ -12,8 +13,8 @@ import PageHeader from '../../components/PageHeader'
 import PlanBadge from '../../components/PlanBadge'
 import SearchInput from '../../components/SearchInput'
 import StatTile from '../../components/StatTile'
-import { businessCreated, createBusinessThunk } from '../../features/admin/adminSlice'
-import { formatIndianPhone, isValidEmail, phoneError } from '../../features/customers/customerValidation'
+import { createBusinessThunk } from '../../features/admin/adminSlice'
+import { isValidEmail, phoneError } from '../../features/customers/customerValidation'
 import { toastShown } from '../../features/ui/uiSlice'
 import { PLAN_ORDER, PLANS } from '../../utils/planFeatures'
 import { formatDate, formatNumber } from '../../utils/format'
@@ -46,6 +47,7 @@ function OnboardBusinessModal({ onClose }) {
     if (!logo) setCropFile(file)
   }
 
+  const save = useSave()
   const submit = async (event) => {
     event.preventDefault()
     const name = form.name.trim()
@@ -62,7 +64,7 @@ function OnboardBusinessModal({ onClose }) {
     if (!form.address.trim()) nextErrors.address = 'Enter the address.'
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
-    try {
+    return save.run(async () => {
       const res = await dispatch(
         createBusinessThunk({
           name,
@@ -71,38 +73,27 @@ function OnboardBusinessModal({ onClose }) {
           phone: form.phone.replace(/\D/g, '').slice(-10),
           email,
           address: form.address.trim(),
+          logoUrl: form.logo,
         }),
       ).unwrap()
       dispatch(toastShown({ title: `${name} onboarded`, description: 'Now add their manager.' }))
       navigate(`/admin/businesses/${res.id}?addMember=1`)
-    } catch {
-      // Fallback to local action if server is unreachable
-      const action = dispatch(
-        businessCreated({
-          ...form,
-          name,
-          city: form.city.trim(),
-          phone: formatIndianPhone(form.phone),
-          email,
-          address: form.address.trim(),
-        }),
-      )
-      dispatch(toastShown({ title: `${name} onboarded`, description: 'Now add their manager.' }))
-      navigate(`/admin/businesses/${action.payload.id}?addMember=1`)
-    }
+    })
   }
 
   return (
     <Modal
       open
       onClose={onClose}
+      busy={save.saving}
+      error={save.error}
       title="Onboard a business"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" disabled={save.saving} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form="business-form">
+          <Button loading={save.saving} type="submit" form="business-form">
             Create business
           </Button>
         </>
@@ -260,7 +251,9 @@ export default function AdminBusinessesPage() {
   const navigate = useNavigate()
   const businesses = useSelector((state) => state.admin.businesses)
   const users = useSelector((state) => state.admin.users)
-  const customers = useSelector((state) => state.customers.customers)
+  const customerCount = businesses.every((business) => business.customerCount != null)
+    ? businesses.reduce((sum, business) => sum + business.customerCount, 0)
+    : null
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const onboarding = params.get('onboard') === '1'
@@ -271,9 +264,9 @@ export default function AdminBusinessesPage() {
       businesses.map((business) => ({
         business,
         members: users.filter((user) => user.businessId === business.id).length,
-        customers: customers.filter((customer) => customer.businessId === business.id).length,
+        customers: business.customerCount,
       })),
-    [businesses, users, customers],
+    [businesses, users],
   )
   const filtered = rows.filter(({ business }) =>
     `${business.name} ${business.city}`.toLowerCase().includes(query.trim().toLowerCase()),
@@ -284,7 +277,7 @@ export default function AdminBusinessesPage() {
       <PageHeader
         eyebrow="Admin"
         title="Businesses"
-        description="Every café and shop on Brewloop. There's no public sign-up — onboard them here."
+        description="Review café plans, team access and customer memberships."
         actions={
           <Button icon={Plus} onClick={() => setOnboarding(true)}>
             Onboard business
@@ -295,7 +288,7 @@ export default function AdminBusinessesPage() {
       <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <StatTile label="Businesses" value={businesses.length} icon={Building2} />
         <StatTile label="Members" value={users.filter((user) => user.businessId).length} icon={Users} />
-        <StatTile label="Customers" value={formatNumber(customers.length)} icon={Store} />
+        <StatTile label="Memberships" value={customerCount == null ? "—" : formatNumber(customerCount)} icon={Store} />
         <PlanMixTile businesses={businesses} />
       </section>
 
@@ -309,7 +302,7 @@ export default function AdminBusinessesPage() {
           />
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-sm">
+          <table className="admin-list w-full md:min-w-[680px] text-left text-sm">
             <thead className="border-y border-cream-200 text-[11px] font-medium tracking-[0.12em] text-espresso-500 uppercase">
               <tr>
                 <th className="px-5 py-3 font-medium">Business</th>
@@ -340,9 +333,9 @@ export default function AdminBusinessesPage() {
                   <td className="px-5 py-3">
                     <PlanBadge plan={business.plan} />
                   </td>
-                  <td className="tabular px-5 py-3 text-right">{members}</td>
-                  <td className="tabular px-5 py-3 text-right">{customerCount}</td>
-                  <td className="px-5 py-3 text-espresso-600">{formatDate(business.createdAt)}</td>
+                  <td className="tabular px-5 py-3 text-right">{members} <span className="md:hidden">{members === 1 ? 'member' : 'members'}</span></td>
+                  <td className="tabular px-5 py-3 text-right">{customerCount ?? "—"} <span className="md:hidden">{customerCount === 1 ? 'customer' : 'customers'}</span></td>
+                  <td className="px-5 py-3 text-espresso-600"><span className="md:hidden">Since </span>{formatDate(business.createdAt)}</td>
                   <td className="px-5 py-3">
                     <Badge tone={business.status === 'active' ? 'success' : 'warning'}>{business.status}</Badge>
                   </td>
@@ -350,6 +343,7 @@ export default function AdminBusinessesPage() {
               ))}
             </tbody>
           </table>
+        {!filtered.length && <p role="status" className="p-5 text-sm">No businesses found.</p>}
         </div>
       </div>
 

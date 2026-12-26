@@ -42,9 +42,10 @@ export default function ChangePasswordModal({ onClose, onChanged }) {
       onClose={onClose}
       size="sm"
       title="Change password"
+      busy={saving}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" form="password-form" loading={saving}>

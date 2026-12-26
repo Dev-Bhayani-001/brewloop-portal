@@ -97,6 +97,7 @@ export default function CustomersPage() {
 
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SegmentedControl
+          wrapMobile
           label="Filter customers"
           value={segment}
           onChange={(value) => {
@@ -188,7 +189,7 @@ export default function CustomersPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{row.customer.name}</p>
                       <p className="truncate text-[13px] text-espresso-500">
-                        {row.visits} visits · {row.lastVisit ? formatRelative(row.lastVisit) : 'new'}
+                        {row.visits} {row.visits === 1 ? 'visit' : 'visits'} · {row.lastVisit ? formatRelative(row.lastVisit) : 'new'}
                       </p>
                     </div>
                     {row.rewards > 0 && <Badge tone="accent" icon={Gift}>{row.rewards}</Badge>}

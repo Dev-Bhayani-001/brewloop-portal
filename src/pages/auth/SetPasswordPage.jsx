@@ -40,7 +40,7 @@ export default function SetPasswordPage() {
       <span className="flex size-12 items-center justify-center rounded-full bg-tint-sage text-leaf-700">
         <ShieldCheck className="size-5" strokeWidth={1.75} />
       </span>
-      <h2 className="mt-5 display-title text-[44px] leading-none">Set your password</h2>
+      <h1 className="mt-5 display-title text-4xl leading-none sm:text-[44px]">Set your password</h1>
       <p className="mt-2 text-espresso-500 dark:text-cream-300/80">
         Hi {user?.name?.split(' ')[0]}, you signed in with a one-time password. Choose your own to continue — the
         temporary one stops working after this.

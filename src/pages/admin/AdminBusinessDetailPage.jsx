@@ -7,11 +7,10 @@ import Avatar from '../../components/Avatar'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
-import Modal from '../../components/Modal'
+import ConfirmAction from '../../components/ConfirmAction'
 import PlanBadge from '../../components/PlanBadge'
 import StatTile from '../../components/StatTile'
 import {
-  businessUpdated,
   updateBusinessPlanThunk,
   updateBusinessStatusThunk,
 } from '../../features/admin/adminSlice'
@@ -27,36 +26,21 @@ function ChangePlanModal({ business, plan, onClose }) {
   const isDowngrade = PLAN_ORDER.indexOf(plan) < PLAN_ORDER.indexOf(business.plan)
 
   const confirm = async () => {
-    try {
-      await dispatch(updateBusinessPlanThunk({ id: business.id, plan })).unwrap()
-    } catch {
-      dispatch(businessUpdated({ id: business.id, plan }))
-    }
+    await dispatch(updateBusinessPlanThunk({ id: business.id, plan })).unwrap()
     dispatch(toastShown(`${business.name} moved to ${PLANS[plan].label}`))
     onClose()
   }
 
   return (
-    <Modal
-      open
-      onClose={onClose}
-      size="sm"
+    <ConfirmAction
       title={`Move to ${PLANS[plan].label}?`}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={confirm}>Change plan</Button>
-        </>
-      }
+      action="Change plan"
+      onClose={onClose}
+      onConfirm={confirm}
     >
-      <p className="text-sm text-espresso-600">
-        This takes effect immediately for everyone at {business.name}.
-        {isDowngrade &&
-          ' Features not on the new plan are hidden — no data is deleted, and it all comes back if they upgrade again.'}
-      </p>
-    </Modal>
+      The new plan takes effect immediately for everyone at {business.name}.
+      {isDowngrade && ' Features outside this plan will be hidden. Existing data is kept.'}
+    </ConfirmAction>
   )
 }
 
@@ -66,20 +50,15 @@ export default function AdminBusinessDetailPage() {
   const [params, setParams] = useSearchParams()
   const business = useSelector((state) => state.admin.businesses.find((entry) => entry.id === businessId))
   const allUsers = useSelector((state) => state.admin.users)
-  const allCustomers = useSelector((state) => state.customers.customers)
-  const allBills = useSelector((state) => state.billing.bills)
+  const [changingStatus, setChangingStatus] = useState(false)
   const [pendingPlan, setPendingPlan] = useState(null)
-  const [credentials, setCredentials] = useState(null) // { userId, title }
+  const [credentials, setCredentials] = useState(null) // { user, title }
   const addingMember = params.get('addMember') === '1'
 
   if (!business) return <EmptyState title="Business not found" />
 
   const members = allUsers.filter((user) => user.businessId === businessId)
-  const customerCount = allCustomers.filter((customer) => customer.businessId === businessId).length
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
-  const monthBills = allBills.filter(
-    (bill) => bill.businessId === businessId && bill.status === 'active' && bill.createdAt >= monthStart,
-  )
+  const { customerCount, monthBills, monthSales } = business
   const isActive = business.status === 'active'
 
   const setAddingMember = (open) => {
@@ -91,11 +70,8 @@ export default function AdminBusinessDetailPage() {
 
   const toggleStatus = async () => {
     const nextStatus = isActive ? 'paused' : 'active'
-    try {
-      await dispatch(updateBusinessStatusThunk({ id: business.id, status: nextStatus })).unwrap()
-    } catch {
-      dispatch(businessUpdated({ id: business.id, status: nextStatus }))
-    }
+    await dispatch(updateBusinessStatusThunk({ id: business.id, status: nextStatus })).unwrap()
+    setChangingStatus(false)
     dispatch(toastShown(isActive ? `${business.name} paused — members can't sign in` : `${business.name} reactivated`))
   }
 
@@ -107,7 +83,7 @@ export default function AdminBusinessDetailPage() {
 
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 wrap-anywhere">
             <h1 className="display-title text-[40px] leading-none sm:text-[48px]">{business.name}</h1>
             <Badge tone={isActive ? 'success' : 'warning'}>{business.status}</Badge>
           </div>
@@ -115,23 +91,23 @@ export default function AdminBusinessDetailPage() {
             {business.city} · card prefix {business.cardPrefix} · since {formatDate(business.createdAt)}
           </p>
         </div>
-        <Button variant={isActive ? 'danger' : 'secondary'} icon={isActive ? Pause : Play} onClick={toggleStatus}>
+        <Button variant={isActive ? 'danger' : 'secondary'} icon={isActive ? Pause : Play} onClick={() => setChangingStatus(true)}>
           {isActive ? 'Pause business' : 'Reactivate'}
         </Button>
       </header>
 
-      <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-        <StatTile label="Customers" value={formatNumber(customerCount)} />
-        <StatTile label="Bills this month" value={formatNumber(monthBills.length)} />
+      <section className="mb-6 grid grid-cols-2 gap-3 max-lg:[&>*:last-child]:col-span-2 lg:grid-cols-3 lg:gap-4">
+        <StatTile label="Customers" value={customerCount == null ? "—" : formatNumber(customerCount)} />
+        <StatTile label="Bills this month" value={monthBills == null ? "—" : formatNumber(monthBills)} />
         <StatTile
           label="Sales this month"
-          value={formatCurrency(monthBills.reduce((sum, bill) => sum + bill.total, 0))}
+          value={monthSales == null ? "—" : formatCurrency(monthSales)}
         />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="card lg:col-span-2">
-          <header className="flex items-center justify-between border-b border-cream-200 px-5 py-4">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <section className="card min-w-0 lg:col-span-2">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-cream-200 px-5 py-4">
             <div>
               <h2 className="display-title text-[22px] leading-tight">Members</h2>
               <p className="text-[13px] text-espresso-500">Managers and counter staff who can sign in.</p>
@@ -143,14 +119,14 @@ export default function AdminBusinessDetailPage() {
           {members.length ? (
             <ul className="divide-y divide-cream-200">
               {members.map((member) => (
-                <li key={member.id} className="flex items-center gap-3 px-5 py-3">
+                <li key={member.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                   <Avatar name={member.name} size="sm" />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-44">
                     <p className="truncate text-sm font-medium">
                       {member.name}
                       <span className="ml-2 text-[13px] font-normal text-espresso-500">{ROLE_LABELS[member.role]}</span>
                     </p>
-                    <p className="truncate text-[13px] text-espresso-500">
+                    <p className="wrap-anywhere text-[13px] text-espresso-500">
                       {member.phone} · {member.email}
                     </p>
                   </div>
@@ -159,7 +135,7 @@ export default function AdminBusinessDetailPage() {
                   </Badge>
                   <MemberActions
                     member={member}
-                    onPasswordReset={(userId) => setCredentials({ userId, title: 'Password reset' })}
+                    onPasswordReset={(user) => setCredentials({ user, title: 'Password reset' })}
                   />
                 </li>
               ))}
@@ -208,19 +184,31 @@ export default function AdminBusinessDetailPage() {
         </section>
       </div>
 
+      {changingStatus && (
+        <ConfirmAction
+          title={`${isActive ? 'Pause' : 'Reactivate'} ${business.name}?`}
+          action={isActive ? 'Pause business' : 'Reactivate'}
+          onClose={() => setChangingStatus(false)}
+          onConfirm={toggleStatus}
+          danger={isActive}
+        >
+          {isActive ? 'Managers and staff will lose access until you reactivate this café.' : 'Managers and staff will regain access.'}
+        </ConfirmAction>
+      )}
       {pendingPlan && <ChangePlanModal business={business} plan={pendingPlan} onClose={() => setPendingPlan(null)} />}
       {addingMember && (
         <AddMemberModal
           businessId={business.id}
+          defaultRole={members.length ? 'staff' : 'manager'}
           onClose={() => setAddingMember(false)}
-          onCreated={(userId) => {
+          onCreated={(user) => {
             setAddingMember(false)
-            setCredentials({ userId, title: 'Login created' })
+            setCredentials({ user, title: 'Login created' })
           }}
         />
       )}
       {credentials && (
-        <CredentialsModal userId={credentials.userId} title={credentials.title} onClose={() => setCredentials(null)} />
+        <CredentialsModal user={credentials.user} title={credentials.title} onClose={() => setCredentials(null)} />
       )}
     </>
   )

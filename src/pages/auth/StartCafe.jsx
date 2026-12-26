@@ -88,8 +88,8 @@ export default function StartCafe() {
         <Link to="/"><BrandMark /></Link>
         <Link className="text-sm underline underline-offset-4" to="/login">Sign in</Link>
       </header>
-      <div className="mt-8 grid gap-8 lg:mt-16 lg:grid-cols-2 lg:items-center lg:gap-20">
-        <form className="mx-auto w-full max-w-md" onSubmit={submit}>
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:mt-16 lg:grid-cols-2 lg:items-center lg:gap-20">
+        <form className="mx-auto w-full min-w-0 max-w-md" onSubmit={submit}>
           <div className="mb-6 flex gap-2" aria-hidden="true">
             {titles.map((title, index) => <span key={title} className={'h-1 flex-1 rounded-full ' + (index <= step ? 'bg-roast-500' : 'bg-cream-300')} />)}
           </div>
@@ -135,7 +135,7 @@ export default function StartCafe() {
             <Button type="submit" size="lg" iconRight={ArrowRight} loading={pending}>{step === 3 ? 'Open my café' : step === 2 ? localOtp ? 'Get test code' : 'Send code' : 'Continue'}</Button>
           </div>
         </form>
-        <aside className="mx-auto w-full max-w-md rounded-[2rem] bg-[#f1dfc7] p-5 text-espresso-900 sm:p-9">
+        <aside className="mx-auto w-full min-w-0 max-w-md rounded-[2rem] bg-[#f1dfc7] p-3 text-espresso-900 sm:p-9">
           <h2 className="mb-5 text-xs font-semibold tracking-widest uppercase">Program preview</h2>
           <StampCard cafe={details.cafe} drink={details.drink} goal={details.goal} count={0} />
           <p className="mt-7 text-sm leading-relaxed">Your workspace includes loyalty cards, a menu and offers. Add more drinks or change the reward from your dashboard.</p>

@@ -29,7 +29,8 @@ export default function CustomerLookup({ onSelect, autoFocus = true, size = 'lg'
 
   useEffect(() => {
     const focusOnSlash = (event) => {
-      if (event.key === '/' && document.activeElement?.tagName !== 'INPUT') {
+      if (event.key === '/' && !document.querySelector('dialog[open]') &&
+          !event.target.closest?.('input, textarea, select, [contenteditable]')) {
         event.preventDefault()
         inputRef.current?.focus()
       }
@@ -70,9 +71,9 @@ export default function CustomerLookup({ onSelect, autoFocus = true, size = 'lg'
           ref={inputRef}
           size={size}
           className="flex-1"
-          placeholder="Phone number, name or card no."
+          placeholder="Find customer"
           value={query}
-          autoFocus={autoFocus}
+          autoFocus={autoFocus && window.matchMedia('(pointer: fine)').matches}
           onChange={(event) => {
             setQuery(event.target.value)
             setActiveIndex(0)
@@ -80,7 +81,7 @@ export default function CustomerLookup({ onSelect, autoFocus = true, size = 'lg'
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={handleKeyDown}
-          aria-label="Find customer"
+          aria-label="Find customer by phone, name or card"
         />
         <Button
           variant="secondary"

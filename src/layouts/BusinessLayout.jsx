@@ -20,6 +20,7 @@ import {
   Users,
 } from 'lucide-react'
 
+import useWorkspace from '../hooks/useWorkspace'
 import AppShell from './AppShell'
 import PlanBadge from '../components/PlanBadge'
 import {
@@ -49,8 +50,11 @@ function BusinessHeader({ business }) {
   )
 }
 
+const loaders = [fetchMenu, fetchOffers, fetchBills]
+
 export default function BusinessLayout() {
   const dispatch = useDispatch()
+  const workspace = useWorkspace(loaders)
   const session = useSelector(selectSession)
   const business = useSelector(selectCurrentBusiness)
   const features = useSelector(selectFeatures)
@@ -62,10 +66,7 @@ export default function BusinessLayout() {
   const error = useSelector(state => state.customers.error)
 
   useEffect(() => {
-    dispatch(fetchMenu())
     dispatch(fetchCustomers())
-    dispatch(fetchOffers())
-    dispatch(fetchBills())
     // Pick up a new QR enrollment or a sale made in another tab.
     const updateAccess = () => authApi.getMe().then(user => dispatch(accessUpdated(user))).catch(() => {})
     const timer = setInterval(updateAccess, 30000)
@@ -132,6 +133,7 @@ export default function BusinessLayout() {
     <>
     {error && <p role="alert" className="bg-roast-100 p-3 text-center text-espresso-900">{error} <button className="underline" onClick={() => dispatch(fetchCustomers())}>Retry</button></p>}
     <AppShell
+      workspace={workspace}
       navigation={navigation}
       header={<BusinessHeader business={business} />}
       mobileTabs={mobileTabs}

@@ -18,6 +18,7 @@ import {
   selectLookups,
   selectOffers,
   selectWaiting,
+  selectAvailableRewardCounts,
 } from '../../app/selectors'
 import { describeReward } from '../../features/offers/offersEngine'
 import { formatCurrency, formatRelative } from '../../utils/format'
@@ -75,6 +76,7 @@ export default function CounterPage() {
   const customers = useSelector(selectCustomers)
   const bills = useSelector(selectBills)
   const rewards = useSelector(selectWaiting)
+  const rewardCounts = useSelector(selectAvailableRewardCounts)
   const offers = useSelector(selectOffers)
   const lookups = useSelector(selectLookups)
   const stats = useTodayStats(customers, bills)
@@ -85,7 +87,12 @@ export default function CounterPage() {
   const offersById = useMemo(() => Object.fromEntries(offers.map((o) => [o.id, o])), [offers])
 
   const availableRewards = rewards.filter((reward) => reward.status === 'available')
-  const readyRewards = [...availableRewards].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
+  const latestByCustomer = new Map()
+  for (const reward of availableRewards) {
+    const previous = latestByCustomer.get(reward.customerId)
+    if (!previous || reward.createdAt > previous.createdAt) latestByCustomer.set(reward.customerId, reward)
+  }
+  const readyRewards = [...latestByCustomer.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
   const recentBills = [...bills].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
 
   return (
@@ -102,7 +109,7 @@ export default function CounterPage() {
           <h1 className="display-title mt-3 text-[44px] leading-none text-cream-50 sm:text-[60px]">
             {hello}, {user?.name.split(' ')[0]}
           </h1>
-          <p className="mt-2 text-cream-300">Who&apos;s at the counter?</p>
+          <p className="mt-2 text-cream-300">Search by phone, name or card number.</p>
           <div className="mt-6 max-w-2xl text-espresso-900">
             <CustomerLookup />
           </div>
@@ -139,7 +146,7 @@ export default function CounterPage() {
         <div className="min-w-0 lg:col-span-2">
           <SectionCard
             title="Rewards waiting"
-            subtitle="Give them a shout when they're in."
+            subtitle="Select a customer to see their rewards."
             action={
               <span className="tabular rounded-full bg-roast-50 px-2.5 py-0.5 text-sm font-medium text-roast-700">
                 {availableRewards.length}
@@ -161,7 +168,9 @@ export default function CounterPage() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold">{customer.name}</span>
                           <span className="block truncate text-[13px] font-medium text-roast-600">
-                            {describeReward(offersById[reward.offerId], lookups)}
+                            {rewardCounts[customer.id] > 1
+                              ? `${rewardCounts[customer.id]} rewards available`
+                              : describeReward(offersById[reward.offerId], lookups)}
                           </span>
                         </span>
                         <span className="text-xs text-espresso-400 group-hover:hidden">{formatRelative(reward.createdAt)}</span>

@@ -16,8 +16,8 @@ export default function BusinessSettingsPage() {
       <PageHeader eyebrow="Manage" title={business.name} description={`${business.city} · Card prefix ${business.cardPrefix}`} />
 
       <BrandEditor key={business.id} business={business} />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <section className="card overflow-hidden">
             <header className="flex items-center justify-between border-b border-cream-200 px-5 py-4 sm:px-6">
               <div>
@@ -27,7 +27,7 @@ export default function BusinessSettingsPage() {
               <PlanBadge plan={plan.id} />
             </header>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] text-sm">
+              <table className="w-full text-sm max-sm:text-xs max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5">
                 <thead>
                   <tr className="text-left">
                     <th className="px-5 py-3 font-medium text-espresso-500 sm:px-6">Feature</th>

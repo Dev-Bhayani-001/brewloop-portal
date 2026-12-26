@@ -5,6 +5,7 @@ import PrintCardButton from './PrintCardButton'
 import { ReceiptText } from 'lucide-react'
 
 import { otpEnabled } from '../auth/localOtp'
+import useSave from '../../hooks/useSave'
 import Button from '../../components/Button'
 import { TextField } from '../../components/Field'
 import LoyaltyCard from '../../components/LoyaltyCard'
@@ -13,11 +14,10 @@ import { selectMayBill, selectCardsByCustomer, selectCurrentBusiness, selectCust
 import { formatDate, toDateInputValue } from '../../utils/format'
 import { toastShown } from '../ui/uiSlice'
 import {
-  customerUpdated,
   createCustomerThunk,
   updateCustomerThunk,
 } from './customersSlice'
-import { formatIndianPhone, validateCustomer } from './customerValidation'
+import { validateCustomer } from './customerValidation'
 
 const EMPTY = { name: '', phone: '', email: '', birthday: '' }
 
@@ -107,11 +107,12 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
 
   const created = customers.find((customer) => customer.id === createdId)
 
+  const save = useSave()
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (!validate()) return
     const cleanPhone = form.phone.replace(/\D/g, '').slice(-10)
-    try {
+    return save.run(async () => {
       const res = await dispatch(
         createCustomerThunk({
           name: form.name.trim().replace(/\s+/g, ' '),
@@ -123,9 +124,7 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
       setClaimCode(res.claimCode)
       setCreatedId(res.id)
       onCreated?.(res)
-    } catch (error) {
-      dispatch(toastShown({ tone: 'error', title: 'Card not issued', description: String(error) }))
-    }
+    })
   }
 
   if (created) {
@@ -179,14 +178,16 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
     <Modal
       open={open}
       onClose={onClose}
+      busy={save.saving}
+      error={save.error}
       title="Add customer"
       description="A loyalty card is issued automatically."
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" disabled={save.saving} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" variant="accent" form="add-customer-form">
+          <Button loading={save.saving} type="submit" variant="accent" form="add-customer-form">
             Add & issue card
           </Button>
         </>
@@ -212,48 +213,41 @@ export function EditCustomerModal({ customer, onClose }) {
     customer.id,
   )
 
+  const save = useSave()
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (!validate()) return
     const cleanPhone = form.phone.replace(/\D/g, '').slice(-10)
-    try {
+    return save.run(async () => {
       await dispatch(
         updateCustomerThunk({
           id: customer.id,
           data: {
             name: form.name.trim().replace(/\s+/g, ' '),
             phone: cleanPhone,
-            email: form.email.trim().toLowerCase() || undefined,
-            birthday: form.birthday || undefined,
+            email: form.email.trim().toLowerCase() || null,
+            birthday: form.birthday || null,
           },
         })
       ).unwrap()
-    } catch {
-      dispatch(
-        customerUpdated({
-          id: customer.id,
-          name: form.name.trim().replace(/\s+/g, ' '),
-          phone: formatIndianPhone(form.phone),
-          email: form.email.trim().toLowerCase(),
-          birthday: form.birthday,
-        }),
-      )
-    }
-    dispatch(toastShown('Details saved'))
-    onClose()
+      dispatch(toastShown('Details saved'))
+      onClose()
+    })
   }
 
   return (
     <Modal
       open
       onClose={onClose}
+      busy={save.saving}
+      error={save.error}
       title="Edit details"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" disabled={save.saving} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" variant="accent" form="edit-customer-form">
+          <Button loading={save.saving} type="submit" variant="accent" form="edit-customer-form">
             Save changes
           </Button>
         </>

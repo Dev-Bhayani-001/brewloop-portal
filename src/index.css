@@ -521,3 +521,50 @@ html.dark .auth-scope button[type="submit"]:hover {
   --tone-glow: #8a63bc;
   --tone-ink: #dec4ff;
 }
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (width < 64rem) {
+  html {
+    scroll-padding-block: 5rem 6rem;
+  }
+
+  /* Avoid automatic viewport zoom when editing a field on iOS. */
+  .field-input {
+    font-size: 1rem;
+  }
+}
+
+@media (width < 48rem) {
+  .admin-list, .admin-list tbody {
+    display: block;
+  }
+
+  .admin-list thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+
+  .admin-list tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem 1rem;
+    padding: 1rem;
+  }
+
+  .admin-list td {
+    padding: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-list td:first-child {
+    flex-basis: 100%;
+    font-size: 1rem;
+  }
+}

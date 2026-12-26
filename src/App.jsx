@@ -1,6 +1,6 @@
 import { localMail } from './features/auth/access'
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 
 import AdminLayout from './layouts/AdminLayout'
 import BusinessLayout from './layouts/BusinessLayout'
@@ -43,9 +43,23 @@ const TermsPage = lazy(() => import('./pages/legal/TermsPage'))
 const UserLoyaltyPage = lazy(() => import('./pages/portal/UserLoyaltyPage'))
 const UserBillsPage = lazy(() => import('./pages/portal/UserBillsPage'))
 
+function PageScroll() {
+  const { pathname, hash } = useLocation()
+  const navigation = useNavigationType()
+  const previous = useRef(pathname)
+  useLayoutEffect(() => {
+    if (pathname !== previous.current && !hash && navigation !== 'POP') {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+    previous.current = pathname
+  }, [pathname, hash, navigation])
+  return null
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <PageScroll />
       <Suspense fallback={<p role="status" className="p-8 text-center">Loading BrewLoop…</p>}>
         <Routes>
           <Route path="/pricing" element={<PricingPage />} />

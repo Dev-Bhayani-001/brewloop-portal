@@ -11,11 +11,11 @@ function FieldShell({ id, label, hint, error, children, className = '' }) {
       )}
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="mt-1.5 text-[13px] font-medium text-red-700">
+        <p id={`${id}-error`} role="alert" className="mt-1.5 text-[13px] font-medium text-red-700 dark:text-red-300">
           {error}
         </p>
       ) : (
-        hint && <p className="mt-1.5 text-[13px] text-espresso-500">{hint}</p>
+        hint && <p id={`${id}-hint`} className="mt-1.5 text-[13px] text-espresso-500">{hint}</p>
       )}
     </div>
   )
@@ -28,7 +28,7 @@ export function TextField({ label, hint, error, className, prefix, suffix, input
       id={id}
       className={`field-input ${prefix ? 'pl-10' : ''} ${suffix ? 'pr-10' : ''} ${inputClassName}`}
       aria-invalid={Boolean(error)}
-      aria-describedby={error ? `${id}-error` : undefined}
+      aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
       {...props}
     />
   )
@@ -60,7 +60,7 @@ export function SelectField({ label, hint, error, className, options, ...props }
   return (
     <FieldShell id={id} label={label} hint={hint} error={error} className={className}>
       <div className="relative">
-        <select id={id} className="field-input appearance-none pr-10" aria-invalid={Boolean(error)} {...props}>
+        <select id={id} className="field-input appearance-none pr-10" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} {...props}>
           {options.map((option) => (
             <option key={option.value} value={option.value} disabled={option.disabled}>
               {option.label}
@@ -82,7 +82,7 @@ export function TextAreaField({ label, hint, error, className, rows = 3, ...prop
         rows={rows}
         className="field-input h-auto min-h-[76px] resize-none py-2.5"
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
         {...props}
       />
     </FieldShell>

@@ -17,10 +17,12 @@ export const saveOfferThunk = createAsyncThunk(
   'offers/saveOffer',
   async (offer, { rejectWithValue }) => {
     try {
+      // HTML date fields emit an empty string. The API accepts a date or null.
+      const data = { ...offer, validFrom: offer.validFrom || null, validTo: offer.validTo || null }
       if (offer.id && !offer.id.startsWith('offer_')) {
-        return await offersApi.updateOffer(offer.id, offer)
+        return await offersApi.updateOffer(offer.id, data)
       }
-      return await offersApi.createOffer(offer)
+      return await offersApi.createOffer(data)
     } catch (err) {
       return rejectWithValue(err.message)
     }
