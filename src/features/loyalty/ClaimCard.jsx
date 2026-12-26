@@ -6,9 +6,9 @@ import { portalApi } from '../../services/apiClient'
 import { toastShown } from '../ui/uiSlice'
 import { fetchPortalData } from './portalThunks'
 
-export default function ClaimCard() {
+export default function ClaimCard({ initialCode = '', onClaimed }) {
   const dispatch = useDispatch()
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(initialCode)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const clean = code.replace(/[\s-]/g, '').toUpperCase()
@@ -25,6 +25,7 @@ export default function ClaimCard() {
       if (fetchPortalData.rejected.match(result)) {
         setError('Card linked. Reload to refresh your wallet.')
       } else {
+        onClaimed?.()
         dispatch(toastShown({ title: 'Café card added to your wallet' }))
       }
     } catch {
@@ -35,7 +36,7 @@ export default function ClaimCard() {
   }
 
   return (
-    <details className="card p-5">
+    <details open={Boolean(initialCode)} className="card p-5">
       <summary className="cursor-pointer font-semibold hover:underline">Add a café card</summary>
       <form className="mt-4 space-y-3" onSubmit={claim}>
         <p className="text-sm">Use the private code from the counter within 15 minutes. Your mobile number must match the card.</p>

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Ban, ChevronDown, Plus, ReceiptText } from 'lucide-react'
 
+import ReceiptButton from '../../features/billing/ReceiptButton'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
@@ -123,11 +124,10 @@ export default function BillsPage() {
         eyebrow="Counter"
         title="Bills"
         description="Review sales, discounts and voids across the selected period."
-        actions={mayBill &&
-          <Button icon={Plus} to="/bills/new">
-            New bill
-          </Button>
-        }
+        actions={<>
+          {canVoid && <Button variant="secondary" to="/closing">Daily closing</Button>}
+          {mayBill && <Button icon={Plus} to="/bills/new">New bill</Button>}
+        </>}
       />
 
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -261,6 +261,7 @@ export default function BillsPage() {
                                 </li>
                               )}
                             </ul>
+                            {!isVoid && <div className="mt-3"><ReceiptButton bill={bill} /></div>}
                             {canVoid && <Link className="mt-3 inline-block text-sm underline" to={'/activity?bill=' + bill.id}>View bill history →</Link>}
                             {isVoid && bill.voidReason && (
                               <p className="mt-2 text-[13px] text-red-700">Voided: {bill.voidReason}</p>

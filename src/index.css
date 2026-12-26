@@ -568,3 +568,23 @@ html:has(dialog[open]) {
     font-size: 1rem;
   }
 }
+
+@media print {
+  html:has(.print-copy), html:has(.print-copy) body {
+    overflow: visible;
+    background: white;
+    color-scheme: light;
+    min-height: 0;
+  }
+  body:has(.print-copy) > :not(.print-copy),
+  body:has(.print-copy) dialog,
+  body:has(.print-copy) dialog::backdrop { display: none !important; }
+  body > .print-copy { display: block !important; color: black; }
+  body > .print-copy * { box-shadow: none !important; }
+  body > .print-copy tr { break-inside: avoid; }
+  body > .print-copy :is(article, header, section, div, span, p, strong, h2, h3, dt, dd) {
+    background: white !important;
+    color: black !important;
+    opacity: 1;
+  }
+}

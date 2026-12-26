@@ -3,6 +3,10 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Gift, MessageSquare, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react'
 
+import ReceiptButton from '../../features/billing/ReceiptButton'
+import RepeatOrder from '../../features/billing/RepeatOrder'
+import { MAX_QUANTITY, quickPicks, currentLines, searchChoice } from '../../features/billing/quickOrder'
+import { fetchMenu } from '../../features/menu/menuSlice'
 import { billingApi } from '../../services/apiClient'
 import { pendingCheckout } from '../../features/billing/pending'
 import Avatar from '../../components/Avatar'
@@ -22,6 +26,7 @@ import {
 import { toastShown } from '../../features/ui/uiSlice'
 import {
   selectSession,
+  selectBills,
   selectCustomers,
   selectCategories,
   selectItems,
@@ -32,7 +37,6 @@ import { useCustomerLoyalty } from '../../hooks/useCustomerLoyalty'
 import { categoryIcon } from '../../utils/categoryIcon'
 import { formatCurrency } from '../../utils/format'
 
-const MAX_QUANTITY = 99
 
 /** Cart state & derived totals for the bill being built. */
 function useCart() {
@@ -60,13 +64,16 @@ function useCart() {
 
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0)
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0)
-  return { lines, add, changeQuantity, clear: () => setLines([]), subtotal, itemCount }
+  return { lines, add, repeat: setLines, changeQuantity, clear: () => setLines([]), subtotal, itemCount }
 }
 
 function MenuGrid({ onAdd, lines }) {
   const allCategories = useSelector(selectCategories)
   const allItems = useSelector(selectItems)
-  const items = allItems.filter((item) => item.active)
+  const bills = useSelector(selectBills)
+  const activeCategories = new Set(allCategories.filter(category => category.active).map(category => category.id))
+  const items = allItems.filter(item => item.active && activeCategories.has(item.categoryId))
+  const picks = quickPicks(items, bills)
   // Hide categories with nothing on sale so staff never tap into an empty tab.
   const categories = allCategories.filter(
     (category) => category.active && items.some((item) => item.categoryId === category.id),
@@ -92,8 +99,31 @@ function MenuGrid({ onAdd, lines }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Find menu item"
+          onKeyDown={event => {
+            if (event.key === 'Escape') setQuery('')
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.repeat) return
+            event.preventDefault()
+            const match = searchChoice(query, visible)
+            if (match) {
+              onAdd(match)
+              setQuery('')
+            }
+          }}
         />
       </div>
+      {query && searchChoice(query, visible) &&
+        <p className="mt-2 text-xs text-espresso-600">Press Enter to add {searchChoice(query, visible).name}</p>}
+      {!query && categoryId === 'all' && picks.length > 0 && (
+        <div className="mt-4">
+          <p className="eyebrow">Quick picks · recent sales</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {picks.map(item => <button key={item.id} type="button" onClick={() => onAdd(item)}
+              className="rounded-xl bg-tint-sand px-3 py-2.5 text-left text-sm font-medium wrap-anywhere hover:ring-1">
+              + {item.name} · {formatCurrency(item.price)}
+            </button>)}
+          </div>
+        </div>
+      )}
       <div className="-mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {[{ id: 'all', name: 'All' }, ...categories].map((category) => (
           <button
@@ -166,7 +196,7 @@ function BillSaved({ result, customerId, onNext }) {
 
   return (
     <div className="relative mx-auto max-w-xl">
-      <div className="animate-pop-in overflow-hidden rounded-3xl bg-white shadow-lifted">
+      <div className="animate-pop-in overflow-hidden rounded-3xl bg-white shadow-lifted dark:bg-[#1a1714]">
         <div className="bg-espresso-900 px-6 py-8 text-center text-cream-50">
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-cream-50/10 ring-1 ring-white/15">
             <Check className="size-5 text-cream-50" strokeWidth={2} />
@@ -208,13 +238,10 @@ function BillSaved({ result, customerId, onNext }) {
           ))}
         </div>
 
-        <div className="flex gap-2 border-t border-cream-200 bg-cream-50 px-6 py-4">
-          <Button variant="secondary" className="flex-1" onClick={() => navigate(`/customers/${customerId}`)}>
-            View customer
-          </Button>
-          <Button variant="accent" className="flex-1" icon={Plus} onClick={onNext}>
-            Next bill
-          </Button>
+        <div className="grid grid-cols-2 items-center gap-2 border-t border-cream-200 p-4 sm:flex sm:justify-between">
+          <ReceiptButton bill={result.bill} />
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/customers/${customerId}`)}>Customer</Button>
+          <Button variant="accent" className="col-span-2" icon={Plus} onClick={onNext}>Next bill</Button>
         </div>
       </div>
     </div>
@@ -268,22 +295,40 @@ export default function NewBillPage() {
     setParams(next, { replace: true })
   }
 
+  const total = Number(Math.max(0, cart.subtotal - discount).toFixed(2))
+
   const save = async () => {
     if (saving) return
     setSaving(true)
     try {
-      const order = pending || journal().begin(customerId, cart.lines, selectedReward?.id)
+      const order = pending || journal().begin(customerId, cart.lines, selectedReward?.id, total)
       const action = await dispatch(recordBill(order))
       if (recordBill.fulfilled.match(action)) {
         journal().clear(order.checkoutId)
         setPending(null)
         window.dispatchEvent(new Event('brewloop-stock-changed'))
         setResult(action.payload)
-      } else if (action.error.code === 'INSUFFICIENT_STOCK') {
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      } else if (['INSUFFICIENT_STOCK', 'MENU_CHANGED', 'INVALID_ITEMS'].includes(action.error.code)) {
         journal().clear(order.checkoutId)
         setPending(null)
         setChecked(null)
-        dispatch(toastShown({ tone: 'error', title: 'Bill not saved', description: action.error.message }))
+        let description = action.error.message
+        if (action.error.code !== 'INSUFFICIENT_STOCK') {
+          const menu = await dispatch(fetchMenu())
+          if (fetchMenu.fulfilled.match(menu)) {
+            const byId = entries => Object.fromEntries(entries.map(entry => [entry.id, entry]))
+            const updated = currentLines(order.lines, byId(menu.payload.items), byId(menu.payload.categories))
+            setCustomer(order.customerId)
+            cart.repeat(updated || [])
+            description = updated
+              ? 'Review the updated prices and choose any reward again before saving.'
+              : 'Some items are no longer available. Rebuild this bill from the current menu.'
+          } else {
+            description = 'The menu changed and could not be refreshed. Reconnect and reload before saving.'
+          }
+        }
+        dispatch(toastShown({ tone: 'error', title: 'Bill not saved', description }))
       } else {
         setPending(order)
         setChecked(null)
@@ -314,6 +359,7 @@ export default function NewBillPage() {
     setPending(null)
     setChecked(null)
     setResult(null)
+    window.scrollTo({ top: 0, behavior: 'instant' })
     cart.clear()
     setCustomer(null)
   }
@@ -325,6 +371,7 @@ export default function NewBillPage() {
       <p>Check the receipt before starting another sale. No automatic charge or retry has been made.</p>
       <p className="text-sm">Reference {pending.checkoutId.slice(0, 8)} · Quantity {pending.lines.reduce((n, line) => n + line.quantity, 0)}</p>
       <Button onClick={checkReceipt} loading={saving}>Check receipt</Button>
+      {checked?.status === 'active' && <ReceiptButton bill={checked} />}
       {checked && <p role="status">Receipt {checked.id.slice(0, 8)} · {checked.customer?.name} · {formatCurrency(checked.total)} · {checked.status}</p>}
       {checked === false && <>
         <p>No matching receipt yet. Retry the original order only if this sale should go through.</p>
@@ -344,14 +391,20 @@ export default function NewBillPage() {
     <>
       <PageHeader eyebrow="Counter" title="New bill" />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div inert={saving} className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           {!loyalty && (
-            <section className="relative z-10 rounded-3xl bg-tint-sand p-5 shadow-soft">
+            <section id="payer" className="relative z-10 rounded-3xl bg-tint-sand p-5 shadow-soft">
               <h2 className="mb-3 display-title text-[22px] leading-tight">Who&apos;s paying?</h2>
               <CustomerLookup size="md" onSelect={(customer) => setCustomer(customer.id)} />
             </section>
           )}
+          {loyalty && <div className="flex items-center justify-between gap-2 lg:hidden">
+            <p className="truncate font-semibold">{loyalty.customer.name}</p>
+            <Button variant="secondary" size="sm" onClick={() => setCustomer(null)}>Change customer</Button>
+          </div>}
+          {loyalty && !cart.lines.length && <RepeatOrder key={customerId} customerId={customerId}
+            items={itemsById} categories={categoriesById} onRepeat={cart.repeat} />}
           <MenuGrid onAdd={cart.add} lines={cart.lines} />
         </div>
 
@@ -363,7 +416,7 @@ export default function NewBillPage() {
                   <Avatar name={loyalty.customer.name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-espresso-950 dark:text-cream-50">{loyalty.customer.name}</p>
-                    <p className="font-mono text-xs text-espresso-500 dark:text-cream-300/70">{loyalty.card.cardNumber}</p>
+                    <p className="font-mono text-xs text-espresso-500 dark:text-cream-300/70">{loyalty.card?.cardNumber}</p>
                   </div>
                   <Button variant="ghost" size="icon" onClick={() => setCustomer(null)} aria-label="Change customer">
                     <X className="size-4" />
@@ -401,7 +454,7 @@ export default function NewBillPage() {
                         <Plus className="size-3.5" />
                       </button>
                     </div>
-                    <p className="tabular w-16 text-right text-sm font-medium text-espresso-900 dark:text-cream-50">
+                    <p className="tabular min-w-16 text-right text-sm font-medium text-espresso-900 dark:text-cream-50">
                       {formatCurrency(line.quantity * line.unitPrice)}
                     </p>
                   </li>
@@ -470,7 +523,7 @@ export default function NewBillPage() {
               <div className="flex items-baseline justify-between pt-1">
                 <span className="font-semibold text-espresso-950 dark:text-cream-50">Total</span>
                 <span className="tabular display-title text-2xl text-espresso-950 dark:text-cream-50">
-                  {formatCurrency(Math.max(0, cart.subtotal - discount))}
+                  {formatCurrency(total)}
                 </span>
               </div>
               {selectedReward && discount === 0 && cart.lines.length > 0 && (
@@ -494,14 +547,14 @@ export default function NewBillPage() {
       {/* Phone/tablet: floating checkout bar so the total is always visible while browsing the menu */}
       {cart.itemCount > 0 && (
         <a
-          href="#cart"
+          href={loyalty ? '#cart' : '#payer'}
           className="fixed inset-x-4 bottom-24 z-10 flex animate-pop-in items-center justify-between rounded-full bg-espresso-900 py-2 pr-2 pl-5 text-cream-50 shadow-soft lg:hidden"
         >
           <span className="text-sm font-semibold">
             {cart.itemCount} item{cart.itemCount === 1 ? '' : 's'} ·{' '}
-            <span className="tabular">{formatCurrency(Math.max(0, cart.subtotal - discount))}</span>
+            <span className="tabular">{formatCurrency(total)}</span>
           </span>
-          <span className="rounded-full bg-cream-50 px-4 py-2 text-sm font-medium text-espresso-900">Review →</span>
+          <span className="rounded-full bg-cream-50 px-4 py-2 text-sm font-medium text-espresso-900">{loyalty ? 'Review →' : 'Select customer'}</span>
         </a>
       )}
     </>

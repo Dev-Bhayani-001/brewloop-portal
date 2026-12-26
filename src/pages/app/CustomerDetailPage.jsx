@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { ReceiptClaims } from '../../features/billing/receiptClaims'
+import { useContext, useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -38,6 +39,7 @@ import { formatCurrency, formatDate, formatDateTime } from '../../utils/format'
 const REWARD_STATUS_TONE = { available: 'accent', redeemed: 'success', cancelled: 'neutral' }
 
 function ClaimReplacement({ id }) {
+  const claims = useContext(ReceiptClaims)
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,6 +47,7 @@ function ClaimReplacement({ id }) {
     setBusy(true)
     try {
       const { claimCode } = await customersApi.replaceClaim(id)
+      claims.remember(id, claimCode)
       setMessage('Private code for the next 15 minutes · ' + claimCode)
     } catch (error) {
       setMessage(error.message)

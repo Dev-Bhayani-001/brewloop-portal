@@ -1,3 +1,4 @@
+import ClaimCard from '../../features/loyalty/ClaimCard'
 import CafeLogo from '../../components/CafeLogo'
 import { cafeTone } from '../../utils/brand'
 import { localOtp, otpPath } from '../../features/auth/localOtp'
@@ -19,7 +20,11 @@ export default function JoinPage() {
   const [cafe, setCafe] = useState(null)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [card, setCard] = useState(() => window.location.hash.slice(1))
+  const [receiptCode] = useState(() => window.location.hash.slice(1))
+  const [card, setCard] = useState(receiptCode)
+  useEffect(() => {
+    if (receiptCode) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+  }, [receiptCode])
   const [challenge, setChallenge] = useState(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -33,6 +38,14 @@ export default function JoinPage() {
       .catch(() => { if (current) setError('This café is unavailable. Ask for a new QR code.') })
     return () => { current = false }
   }, [cafeId])
+
+  if (session?.role === 'customer' && receiptCode) {
+    return <AuthLayout>
+      <h1 className="display-title mb-5 text-4xl">Keep your stamps</h1>
+      <ClaimCard initialCode={receiptCode} onClaimed={() => navigate('/portal/loyalty', { replace: true })} />
+      <Button className="mt-4" variant="ghost" to="/portal/loyalty">Back to wallet</Button>
+    </AuthLayout>
+  }
 
   if (session) {
     return (
@@ -77,11 +90,12 @@ export default function JoinPage() {
       </div>}
       <p className="eyebrow mb-3">{cafe ? cafe.city : 'BrewLoop loyalty'}</p>
       <h1 className="display-title text-[40px] leading-tight">
-        {challenge ? 'Verify your mobile' : cafeId ? cafe?.name || 'Join this café' : 'Open your wallet'}
+        {challenge ? 'Verify your mobile' : cafeId ? cafe?.name || 'Join this café' : receiptCode ? 'Keep your stamps' : 'Open your wallet'}
       </h1>
       <p className="mt-3 text-sm">
         {challenge ? 'Enter the six digits for +91 ' + phone + '.' : cafeId
           ? 'Join free to collect stamps. Already a member? Use your usual number.'
+          : receiptCode ? 'Your receipt code is filled in. Verify the number you gave the café to see your stamps and bill.'
           : 'Use your original mobile number to recover your existing wallet. For your first card, include the private code from the counter.'}
       </p>
       <form onSubmit={submit} className="mt-6 space-y-4">
@@ -101,7 +115,7 @@ export default function JoinPage() {
             <TextField label="Mobile number" prefix="+91" required type="tel" inputMode="numeric"
               autoComplete="tel-national" pattern="[6-9][0-9]{9}" maxLength={10} placeholder="10 digits"
               value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <TextField label="Card code" hint="Only for a new card issued by staff. Valid for 15 minutes."
+            <TextField label="Card code" required={Boolean(receiptCode)} hint="Only for a new card issued by staff. Valid for 15 minutes."
               value={card} autoComplete="off" onChange={(e) => setCard(e.target.value)} />
           </>
         )}

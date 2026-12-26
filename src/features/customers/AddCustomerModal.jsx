@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { ReceiptClaims } from '../billing/receiptClaims'
+import { useContext, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import PrintCardButton from './PrintCardButton'
@@ -94,7 +95,7 @@ function useCustomerForm(initial, excludeId) {
  * Add a customer at the counter. Phone is the unique key per business.
  * On success the freshly issued loyalty card is shown so staff can hand it over.
  */
-export default function AddCustomerModal({ open, onClose, initialPhone = '', onCreated }) {
+export default function AddCustomerModal({ open, onClose, initialPhone = '', onCreated, onStartBill }) {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const mayBill = useSelector(selectMayBill)
@@ -102,6 +103,7 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
   const customers = useSelector(selectCustomers)
   const cardsByCustomer = useSelector(selectCardsByCustomer)
   const { form, errors, update, validate } = useCustomerForm({ ...EMPTY, phone: initialPhone })
+  const claims = useContext(ReceiptClaims)
   const [claimCode, setClaimCode] = useState(null)
   const [createdId, setCreatedId] = useState(null)
 
@@ -121,6 +123,7 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
           birthday: form.birthday || undefined,
         })
       ).unwrap()
+      claims.remember(res.id, res.claimCode)
       setClaimCode(res.claimCode)
       setCreatedId(res.id)
       onCreated?.(res)
@@ -143,7 +146,8 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
               icon={ReceiptText}
               onClick={() => {
                 onClose()
-                navigate(`/bills/new?customer=${created.id}`)
+                if (onStartBill) onStartBill(created)
+                else navigate(`/bills/new?customer=${created.id}`)
               }}
             >
               Start a bill
@@ -156,7 +160,7 @@ export default function AddCustomerModal({ open, onClose, initialPhone = '', onC
             <div className="mb-4 rounded-xl bg-cream-100 p-4 text-espresso-900">
               <p className="font-medium">Show this private code to the customer</p>
               <p className="my-2 select-all font-mono text-lg">{claimCode.match(/.{4}/g).join(' ')}</p>
-              <p className="text-sm">Enter it in My Loyalty within 15 minutes using the same mobile number.</p>
+              <p className="text-sm">Use the same mobile number within 15 minutes.{otpEnabled && ' The code also appears on the receipt from this till while valid.'}</p>
               {otpEnabled && (
                 <a className="mt-2 block font-medium underline" target="_blank" rel="noopener noreferrer"
                   href={'/join#' + claimCode}>Open welcome link in a new tab</a>

@@ -1,7 +1,7 @@
 import { useBadgeCount } from '../components/useBadgeCount'
 import { authApi } from '../services/apiClient'
 import { accessUpdated } from '../features/auth/authSlice'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import {
   BarChart3,
@@ -20,6 +20,7 @@ import {
   Users,
 } from 'lucide-react'
 
+import { ReceiptClaims, receiptClaims } from '../features/billing/receiptClaims'
 import useWorkspace from '../hooks/useWorkspace'
 import AppShell from './AppShell'
 import PlanBadge from '../components/PlanBadge'
@@ -55,6 +56,8 @@ const loaders = [fetchMenu, fetchOffers, fetchBills]
 export default function BusinessLayout() {
   const dispatch = useDispatch()
   const workspace = useWorkspace(loaders)
+  const [claims] = useState(receiptClaims)
+  useEffect(() => () => claims.clear(), [claims])
   const session = useSelector(selectSession)
   const business = useSelector(selectCurrentBusiness)
   const features = useSelector(selectFeatures)
@@ -86,6 +89,7 @@ export default function BusinessLayout() {
   const manage = [
     team,
     can(role, 'inventory') && { to: '/inventory', label: 'Inventory', icon: Boxes, badge: lowStock, badgeLabel: lowStock === 1 ? 'item to restock' : 'items to restock' },
+    role === 'manager' && { to: '/closing', label: 'Daily closing', icon: ReceiptText },
     role === 'manager' && { to: '/activity', label: 'Activity history', icon: History },
     role === 'manager' && { to: '/alerts', label: 'Security alerts', icon: ShieldAlert },
     role === 'manager' && { to: '/subscription', label: 'Subscription', icon: Gem },
@@ -130,7 +134,7 @@ export default function BusinessLayout() {
   )
 
   return (
-    <>
+    <ReceiptClaims.Provider value={claims}>
     {error && <p role="alert" className="bg-roast-100 p-3 text-center text-espresso-900">{error} <button className="underline" onClick={() => dispatch(fetchCustomers())}>Retry</button></p>}
     <AppShell
       workspace={workspace}
@@ -140,6 +144,6 @@ export default function BusinessLayout() {
       commands={commands}
       searchPeople={searchPeople}
     />
-    </>
+    </ReceiptClaims.Provider>
   )
 }

@@ -20,6 +20,7 @@ const AdminBusinessesPage = lazy(() => import('./pages/admin/AdminBusinessesPage
 const AdminMembersPage = lazy(() => import('./pages/admin/AdminMembersPage'))
 const AdminPlansPage = lazy(() => import('./pages/admin/AdminPlansPage'))
 const AnalyticsPage = lazy(() => import('./pages/app/AnalyticsPage'))
+const ClosingPage = lazy(() => import('./pages/app/ClosingPage'))
 const BillsPage = lazy(() => import('./pages/app/BillsPage'))
 const BusinessSettingsPage = lazy(() => import('./pages/app/BusinessSettingsPage'))
 const CounterPage = lazy(() => import('./pages/app/CounterPage'))
@@ -129,6 +130,7 @@ export default function App() {
                   <Route path="alerts" element={<AlertsPage />} />
                   <Route path="subscription" element={<SubscriptionPage />} />
                   <Route path="retention" element={<RetentionPage />} />
+                  <Route path="closing" element={<ClosingPage />} />
                   <Route path="settings" element={<BusinessSettingsPage />} />
                 </Route>
               </Route>

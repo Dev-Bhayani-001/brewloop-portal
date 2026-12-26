@@ -130,6 +130,7 @@ export default function CustomerLookup({ onSelect, autoFocus = true, size = 'lg'
       {adding && (
         <AddCustomerModal
           open
+          onStartBill={onSelect}
           initialPhone={looksLikePhone ? query.replace(/\D/g, '').slice(-10) : ''}
           onClose={() => {
             setAdding(false)

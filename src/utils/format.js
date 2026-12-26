@@ -1,10 +1,11 @@
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
-  maximumFractionDigits: 0,
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
 })
 
-export const formatCurrency = (amount) => currencyFormatter.format(Math.round(amount || 0))
+export const formatCurrency = (amount) => currencyFormatter.format(amount || 0)
 
 export const formatNumber = (value) => new Intl.NumberFormat('en-IN').format(value || 0)
 
