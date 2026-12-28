@@ -1,3 +1,4 @@
+import { useOnline } from './features/pwa/useOnline'
 import { localMail } from './features/auth/access'
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
@@ -58,9 +59,13 @@ function PageScroll() {
 }
 
 export default function App() {
+  const online = useOnline()
   return (
     <BrowserRouter>
       <PageScroll />
+      {!online && <div role="status" className="bg-espresso-900 px-4 py-2 text-center text-sm text-cream-50 print:hidden lg:pl-72">
+        You’re offline. Reconnect to refresh data and save changes.
+      </div>}
       <Suspense fallback={<p role="status" className="p-8 text-center">Loading BrewLoop…</p>}>
         <Routes>
           <Route path="/pricing" element={<PricingPage />} />

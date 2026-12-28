@@ -7,7 +7,10 @@ import { store } from './app/store'
 import { ThemeProvider } from './context/ThemeContext'
 import { getToken } from './services/apiClient'
 import { loggedOut, restoreSession } from './features/auth/authSlice'
+import { startPwa } from './features/pwa/install'
 import './index.css'
+
+startPwa()
 
 // Retire the previous demo session. Never hydrate café records from disk.
 localStorage.removeItem('brewloop_token')

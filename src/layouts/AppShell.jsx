@@ -10,6 +10,7 @@ import Avatar from '../components/Avatar'
 import BrandMark from '../components/BrandMark'
 import CommandPalette from '../components/CommandPalette'
 import LegalFooter from '../components/LegalFooter'
+import InstallApp from '../features/pwa/InstallApp'
 import ThemeToggle from '../components/ThemeToggle'
 import Toaster from '../components/Toaster'
 import { selectCurrentUser } from '../app/selectors'
@@ -87,6 +88,7 @@ function SidebarContent({ navigation, header, onNavigate, onOpenPalette, minimal
             </div>
           </div>
         ))}
+        <InstallApp className="w-full rounded-xl px-3 text-cream-300 hover:bg-white/5 hover:text-cream-50" />
       </nav>
 
       <div className="mt-4 px-1">

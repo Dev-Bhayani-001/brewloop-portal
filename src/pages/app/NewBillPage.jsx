@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Gift, MessageSquare, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react'
 
+import { useOnline } from '../../features/pwa/useOnline'
 import ReceiptButton from '../../features/billing/ReceiptButton'
 import RepeatOrder from '../../features/billing/RepeatOrder'
 import { MAX_QUANTITY, quickPicks, currentLines, searchChoice } from '../../features/billing/quickOrder'
@@ -249,6 +250,7 @@ function BillSaved({ result, customerId, onNext }) {
 }
 
 export default function NewBillPage() {
+  const online = useOnline()
   const dispatch = useDispatch()
   const [params, setParams] = useSearchParams()
   const customerId = params.get('customer')
@@ -298,7 +300,7 @@ export default function NewBillPage() {
   const total = Number(Math.max(0, cart.subtotal - discount).toFixed(2))
 
   const save = async () => {
-    if (saving) return
+    if (saving || !navigator.onLine) return
     setSaving(true)
     try {
       const order = pending || journal().begin(customerId, cart.lines, selectedReward?.id, total)
@@ -376,7 +378,7 @@ export default function NewBillPage() {
       {checked === false && <>
         <p>No matching receipt yet. Retry the original order only if this sale should go through.</p>
         <ul>{pending.lines.map(line => <li key={line.itemId}>{line.quantity} × {itemsById[line.itemId]?.name ?? line.itemId}</li>)}</ul>
-        <Button variant="accent" loading={saving} disabled={!customers.some(c => c.id === pending.customerId)} onClick={save}>Retry same checkout</Button>
+        <Button variant="accent" loading={saving} disabled={!online || !customers.some(c => c.id === pending.customerId)} onClick={save}>Retry same checkout</Button>
       </>}
       {checked !== null && <Button variant="secondary" disabled={saving} onClick={startNext}>
         {checked ? 'Acknowledge and start next bill' : 'I checked the ledger · discard pending sale'}
@@ -533,11 +535,11 @@ export default function NewBillPage() {
                 size="lg"
                 variant="accent"
                 className="mt-3 w-full"
-                disabled={!loyalty || !cart.lines.length || (selectedReward && discount === 0)}
+                disabled={!online || !loyalty || !cart.lines.length || (selectedReward && discount === 0)}
                 loading={saving}
                 onClick={save}
               >
-                {!loyalty ? 'Select a customer first' : cart.lines.length ? 'Save bill' : 'Add items to continue'}
+                {!online ? 'Reconnect to save bill' : !loyalty ? 'Select a customer first' : cart.lines.length ? 'Save bill' : 'Add items to continue'}
               </Button>
             </div>
           </section>

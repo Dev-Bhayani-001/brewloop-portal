@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, KeyRound } from 'lucide-react'
 
 import { otpEnabled, selfService } from '../../features/auth/localOtp'
+import InstallApp from '../../features/pwa/InstallApp'
 import AuthLayout from './AuthLayout'
 import Button from '../../components/Button'
 import { TextField } from '../../components/Field'
@@ -103,6 +104,8 @@ export default function LoginPage() {
         <Link to="/account/recover" className="font-medium underline underline-offset-4">Forgot your password?</Link>
         {localMail && <Link to="/inbox" className="ml-4 underline">Local inbox</Link>}
       </p>
+
+      <InstallApp className="mt-3 text-roast-600 hover:underline dark:text-roast-200" />
 
       {import.meta.env.DEV && (
         <div className="mt-8 border-t border-cream-200 pt-5 dark:border-white/10">
