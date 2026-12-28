@@ -60,6 +60,7 @@ const SECTIONS = [
     body: [
       'Personal data is processed on the basis of consent or another use the law permits, such as a purchase you asked for or a legal obligation. Where a café adds you at the counter, the café is responsible for telling you what it collects and why, and for obtaining any consent needed.',
       'You may withdraw consent at any time, as easily as you gave it, by contacting the café or us. Withdrawal does not affect anything done before it, but the loyalty service may no longer be available to you afterwards.',
+      'Push notifications are optional. In the menu, choose Push notifications to set or turn off alerts on this browser. Offer reminders apply to all cafés in your wallet and are separate from SMS. We store the browser subscription address, delivery keys and selected topics until you unsubscribe, sign out or your session expires. Your browser’s push service delivers encrypted alerts that may appear on the lock screen.',
       'Promotional SMS is off by default. Select a café in your wallet to allow or turn off offers and reminders. Your card, rewards and login codes are unaffected.',
     ],
   },

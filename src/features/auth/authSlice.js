@@ -1,3 +1,4 @@
+import { releasePush } from '../pwa/push'
 import { otpPath } from './localOtp'
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { apiClient, authApi, clearToken, setToken } from '../../services/apiClient'
@@ -162,5 +163,6 @@ export const signOut = () => dispatch => {
   apiClient('/auth/logout', { method: 'POST', keepalive: true }).catch(() => {
     // A network failure must never leave this shared till signed in.
   })
+  releasePush().catch(() => {})
   dispatch(loggedOut())
 }

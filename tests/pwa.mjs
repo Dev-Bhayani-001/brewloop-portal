@@ -52,7 +52,7 @@ async function worker() {
     })
     return result
   }
-  return { cached, visit }
+  return { cached, visit, handlers, self }
 }
 
 test('the worker leaves APIs, mutations, scripts and other origins alone', async () => {
@@ -103,4 +103,42 @@ test('only a user action opens a native prompt, once per event', async t => {
   assert.equal(calls, 1)
   target.dispatchEvent(new Event('appinstalled'))
   assert.equal(isInstalled(), true)
+})
+
+test('push content and click destinations are fixed, preserving a checkout tab', async () => {
+  const { handlers, self } = await worker()
+  const notices = []
+  const opened = []
+  self.registration = { showNotification: async (title, data) => notices.push({ title, ...data }) }
+  self.clients = {
+    matchAll: async () => [{ url: origin + '/new-bill' }, { url: origin + '/alerts', focus: () => opened.push('focused') }],
+    openWindow: url => opened.push(url),
+  }
+  let done
+  const waitUntil = promise => { done = promise }
+  const push = async topic => {
+    handlers.push({ data: { json: () => ({ topic, text: 'private', url: 'https://example.org/' }) }, waitUntil })
+    await done
+  }
+  const click = async data => {
+    handlers.notificationclick({ notification: { data, close() {} }, waitUntil })
+    await done
+  }
+  for (const topic of ['__proto__', 'toString', 'other', ['security'], null]) {
+    await push(topic)
+    await click({ topic })
+  }
+  handlers.push({ data: { json: () => JSON.parse('invalid') }, waitUntil })
+  assert.equal(notices.length + opened.length, 0)
+  for (const [topic, route] of Object.entries({
+    reward: '/portal/loyalty', expiry: '/portal/loyalty', stock: '/inventory',
+    urgent: '/inventory', empty: '/inventory', admin: '/admin/alerts', security: 'focused',
+  })) {
+    await push(topic)
+    const notice = notices.pop()
+    assert.equal(notice.data.topic, topic)
+    assert.doesNotMatch(JSON.stringify(notice), /private|example.org/)
+    await click(notice.data)
+    assert.equal(opened.pop(), route === 'focused' ? route : origin + route)
+  }
 })

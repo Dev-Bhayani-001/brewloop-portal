@@ -21,3 +21,14 @@ Serve the portal at the root of an HTTPS origin. Loopback addresses also work fo
 Run `node --test tests/*.mjs`, `npm run lint` and `npm run build`. Test installation on a phone with the HTTPS site, launch from the home screen, sign in, then disconnect and reload. Confirm the recovery screen appears without personal details. Reconnect and confirm the sign-in or role home screen opens.
 
 [Apple installation guide](https://support.apple.com/en-in/guide/iphone/iph42ab2f3a7/ios) and [browser installation requirements](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
+
+## Choose notifications
+
+On a personal device, sign in and open **Menu → Push notifications**. Select alerts, choose **Save alerts** and allow notifications when prompted. On iPhone or iPad, open the installed home screen app first. If permission was denied, change it in your browser or device settings.
+
+- Customers can choose new rewards and expiring offers across cafés in their wallet. Offer reminders are separate from promotional SMS.
+- Managers can choose stock warnings and suspicious activity for their own café. Platform admins can choose security alerts. Staff have no subscription controls.
+
+Clear all choices and select **Turn off alerts** to disconnect. Each browser has one subscription. Saving from another account replaces it. Alerts expire with the registering session. After signing back in, check your choices. A notification opens the wallet, inventory or alerts page and may ask you to sign in.
+
+The API needs the Web Push migration and three VAPID settings described in the server’s `docs/web-push.md`. Keep private keys on the server.
