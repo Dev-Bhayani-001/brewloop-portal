@@ -23,7 +23,7 @@ export default function JoinQr() {
         setOpen(false)
         dispatch(fetchCustomers())
       }} size="sm" title={cafe.name}
-        description="Join free and collect stamps with your first order.">
+        description="Join free to open your café card and see your receipts.">
         <div className="flex flex-col items-center gap-4 text-center">
           {(cafe.logoUrl || cafe.tagline) && (
             <div className={cafeTone(cafe) + ' wallet-surface flex w-full items-center justify-center gap-3 rounded-xl p-3 text-sm wrap-anywhere text-cream-50'}>

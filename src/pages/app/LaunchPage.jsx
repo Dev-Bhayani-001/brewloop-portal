@@ -30,7 +30,12 @@ export default function LaunchPage() {
         .then(([items, offers, members, bills]) => {
           if (current !== revision) return
           setReward(posterReward(items, offers))
-          setProgress([items.some(item => item.active), offers.some(offer => isOfferLive(offer)), members.total > 0, bills.activeCount > 0])
+          setProgress({
+            menu: items.some(item => item.active),
+            cards: members.total > 0,
+            sales: bills.activeCount > 0,
+            offers: offers.some(offer => isOfferLive(offer)),
+          })
         })
         .catch(() => {
           if (current !== revision) return
@@ -61,17 +66,18 @@ export default function LaunchPage() {
         <section className="min-w-0 print:hidden">
           <p className="eyebrow">{cafe.city} · {cafe.cardPrefix} loyalty cards</p>
           <h1 className="display-title my-4 text-5xl leading-none wrap-anywhere sm:text-6xl">{cafe.name} is ready.</h1>
-          <p>Issue a card at the counter or let guests join with your café QR. Stamps start with their first eligible purchase.</p>
+          <p>Issue a card at the counter or let guests join with your café QR. {progress?.offers
+            ? 'Stamps start with the first eligible purchase.'
+            : 'You can record sales without an offer. Activate one in Offers whenever you’re ready.'}</p>
           <ol className="my-6 divide-y divide-current/10 border-y border-current/10">
             {[
-              ['Menu item ready', '/menu'],
-              ['Activate a reward', '/offers'],
-              ['Issue a loyalty card', '/customers?add=1'],
-              ['Record a sale', '/bills/new'],
-            ].map(([label, to], i) => <li key={label}>
+              [progress?.menu, progress?.menu ? 'Menu item ready' : 'Add your first menu item', '/menu'],
+              [progress?.cards, 'Issue a loyalty card', '/customers?add=1'],
+              [progress?.sales, 'Record a sale', '/bills/new'],
+            ].map(([complete, label, to], i) => <li key={label}>
               <Link to={to} className="flex items-center gap-3 py-4 font-medium">
-                <span className={'grid size-7 place-items-center rounded-full text-sm ' + (progress?.[i] ? 'bg-[#203f35] text-white' : 'border border-current/30')}>
-                  {progress?.[i] ? <Check aria-label="Complete" className="size-4" /> : i + 1}
+                <span className={'grid size-7 place-items-center rounded-full text-sm ' + (complete ? 'bg-[#203f35] text-white' : 'border border-current/30')}>
+                  {complete ? <Check aria-label="Complete" className="size-4" /> : i + 1}
                 </span>{label}<ArrowRight className="ml-auto size-4" />
               </Link>
             </li>)}
@@ -79,7 +85,7 @@ export default function LaunchPage() {
           {progress === false && <p role="alert">Could not refresh setup progress.</p>}
           <div className="flex flex-wrap gap-3">
             <Button icon={UserPlus} variant="accent" to="/customers?add=1">Add customer</Button>
-            <Button variant="secondary" to="/offers">View rewards</Button>
+            <Button variant="secondary" to="/offers">{progress?.offers ? 'View offers' : 'Set up offers (optional)'}</Button>
             <Button variant="secondary" to="/team">Verify email &amp; invite staff</Button>
           </div>
         </section>

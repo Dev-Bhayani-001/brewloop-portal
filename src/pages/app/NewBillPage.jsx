@@ -69,6 +69,7 @@ function useCart() {
 }
 
 function MenuGrid({ onAdd, lines }) {
+  const manager = useSelector(selectSession)?.role === 'manager'
   const allCategories = useSelector(selectCategories)
   const allItems = useSelector(selectItems)
   const bills = useSelector(selectBills)
@@ -181,7 +182,9 @@ function MenuGrid({ onAdd, lines }) {
       </div>
       {!visible.length && (
         <p className="py-10 text-center text-sm text-espresso-500">
-          {items.length ? 'No items match your search.' : 'The menu is empty — ask a manager to add items.'}
+          {items.length ? 'No items match your search.' : manager
+            ? <Button to="/menu" variant="secondary">Add a menu item to start billing</Button>
+            : 'Ask your manager to add a menu item before starting a bill.'}
         </p>
       )}
     </section>
