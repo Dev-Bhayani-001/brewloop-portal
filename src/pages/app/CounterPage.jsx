@@ -117,6 +117,10 @@ export default function CounterPage() {
             {mayBill && <Button variant="accent" size="sm" icon={Plus} to="/bills/new">
               New bill
             </Button>}
+            {mayBill && <Button size="sm" to="/bills/new?walkIn=1"
+              className="bg-white/10 text-cream-50 ring-1 ring-white/15 hover:bg-white/15">
+              Walk-in sale
+            </Button>}
             <Button
               size="sm"
               icon={UserPlus}
@@ -201,14 +205,14 @@ export default function CounterPage() {
             {recentBills.length ? (
               <ul className="px-2 pb-2">
                 {recentBills.map((bill) => {
-                  const customer = customersById[bill.customerId]
+                  const customer = bill.customer ?? customersById[bill.customerId]
                   return (
                     <li key={bill.id} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-cream-100">
-                      <Avatar name={customer?.name} size="sm" />
+                      <Avatar name={customer?.name ?? 'Walk-in'} size="sm" />
                       <div className="min-w-0 flex-1">
-                        <Link to={`/customers/${customer?.id}`} className="block truncate text-sm font-semibold hover:underline">
-                          {customer?.name}
-                        </Link>
+                        {bill.customerId ? <Link to={`/customers/${bill.customerId}`} className="block truncate text-sm font-semibold hover:underline">
+                          {customer?.name ?? 'Customer'}
+                        </Link> : <span className="text-sm font-semibold">Walk-in</span>}
                         <p className="truncate text-[13px] text-espresso-500">
                           {(bill.lines || bill.items || []).map((line) => `${line.quantity}× ${line.name}`).join(', ')}
                         </p>

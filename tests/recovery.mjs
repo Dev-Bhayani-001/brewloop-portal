@@ -42,3 +42,13 @@ test('directory requests every offset and rejects overlapping pages', async () =
   assert.deepEqual(await directory({ getCustomers }, signal), customers)
   await assert.rejects(directory({ getCustomers: () => getCustomers({ offset: 0, limit: 100 }) }, signal))
 })
+
+test('walk-in recovery keeps the explicit null and original checkout ID', () => {
+  const local = storage()
+  const sale = pendingCheckout(session, local).begin(null, lines, undefined, 200)
+  const retry = pendingCheckout(session, local).read()
+  assert.deepEqual(retry, {
+    customerId: null, checkoutId: sale.checkoutId, expectedTotal: 200,
+    lines: [{ itemId: 'coffee', quantity: 2 }],
+  })
+})

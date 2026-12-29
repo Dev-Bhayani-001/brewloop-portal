@@ -22,6 +22,7 @@ function Receipt({ data, cafe, claimCode }) {
       <h2 className="display-title text-2xl">{cafe.name}</h2>
       <p>{cafe.city} · #{data.id.slice(0, 8).toUpperCase()}</p>
       <p className="text-xs">{at(data.createdAt)} IST</p>
+      {data.walkIn && <p className="text-xs">Walk-in</p>}
     </header>
     <ul className="space-y-2 border-y border-dashed border-black/40 py-3">
       {data.lines.map(line => <li key={line.id} className="flex justify-between gap-2">
@@ -69,9 +70,9 @@ export default function ReceiptButton({ bill }) {
     setError('')
     setOpen(true)
     try {
-      const code = otpEnabled && claims?.read(bill.customerId)
+      const code = bill.customerId && otpEnabled && claims?.read(bill.customerId)
       const data = await billingApi.receipt(bill.id, code || undefined)
-      setReceipt({ ...data, claimCode: Date.parse(data.claimUntil) > Date.now() ? code : null })
+      setReceipt({ ...data, walkIn: bill.customerId === null, claimCode: Date.parse(data.claimUntil) > Date.now() ? code : null })
     } catch (err) {
       setError(err.message || 'Could not open the receipt. Please try again.')
     } finally {
@@ -91,7 +92,7 @@ export default function ReceiptButton({ bill }) {
       {busy && <p role="status">Preparing receipt…</p>}
       {content}
       {receipt && <PrintCopy>{content}</PrintCopy>}
-      {receipt && otpEnabled && <p className="mt-3 text-xs leading-5 opacity-80">
+      {receipt && !receipt.walkIn && otpEnabled && <p className="mt-3 text-xs leading-5 opacity-80">
         {receipt.claimCode
           ? localOtp ? 'Local demo. Open the link in a new tab on this computer. No SMS will be sent.' : 'Hand the private code only to this customer.'
           : 'No private code on this copy. If a guest still needs to claim a card, ask a manager to verify the purchase and replace the code.'}

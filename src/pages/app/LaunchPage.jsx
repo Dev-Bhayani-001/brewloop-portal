@@ -66,14 +66,14 @@ export default function LaunchPage() {
         <section className="min-w-0 print:hidden">
           <p className="eyebrow">{cafe.city} · {cafe.cardPrefix} loyalty cards</p>
           <h1 className="display-title my-4 text-5xl leading-none wrap-anywhere sm:text-6xl">{cafe.name} is ready.</h1>
-          <p>Issue a card at the counter or let guests join with your café QR. {progress?.offers
+          <p>Choose Walk-in sale to bill without a phone number. Guests who want loyalty can join by QR or at the counter. {progress?.offers
             ? 'Stamps start with the first eligible purchase.'
             : 'You can record sales without an offer. Activate one in Offers whenever you’re ready.'}</p>
           <ol className="my-6 divide-y divide-current/10 border-y border-current/10">
             {[
               [progress?.menu, progress?.menu ? 'Menu item ready' : 'Add your first menu item', '/menu'],
-              [progress?.cards, 'Issue a loyalty card', '/customers?add=1'],
               [progress?.sales, 'Record a sale', '/bills/new'],
+              [progress?.cards, 'Issue a loyalty card (optional)', '/customers?add=1'],
             ].map(([complete, label, to], i) => <li key={label}>
               <Link to={to} className="flex items-center gap-3 py-4 font-medium">
                 <span className={'grid size-7 place-items-center rounded-full text-sm ' + (complete ? 'bg-[#203f35] text-white' : 'border border-current/30')}>

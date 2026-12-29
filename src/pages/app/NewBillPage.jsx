@@ -205,7 +205,7 @@ function BillSaved({ result, customerId, onNext }) {
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-cream-50/10 ring-1 ring-white/15">
             <Check className="size-5 text-cream-50" strokeWidth={2} />
           </span>
-          <p className="mt-3 text-sm text-cream-300">Bill saved for {loyalty?.customer.name ?? 'customer'}</p>
+          <p className="mt-3 text-sm text-cream-300">{customerId ? `Bill saved for ${loyalty?.customer.name ?? 'customer'}` : 'Walk-in bill saved'}</p>
           <p className="tabular display-title mt-1 text-[56px] leading-none text-cream-50">{formatCurrency(result.bill.total)}</p>
           {result.bill.discount > 0 && (
             <p className="mt-1 text-sm text-roast-200">Reward applied · saved {formatCurrency(result.bill.discount)}</p>
@@ -232,7 +232,7 @@ function BillSaved({ result, customerId, onNext }) {
           </div>
         )}
 
-        <div className="space-y-4 px-6 py-5">
+        {!!loyalty?.offerProgress.length && <div className="space-y-4 px-6 py-5">
           <p className="eyebrow">Offer progress</p>
           {loyalty?.offerProgress.map(({ offer, count, threshold }) => (
             <div key={offer.id} className="flex items-center justify-between gap-4">
@@ -240,11 +240,11 @@ function BillSaved({ result, customerId, onNext }) {
               <StampProgress count={count} threshold={threshold} size="sm" />
             </div>
           ))}
-        </div>
+        </div>}
 
         <div className="grid grid-cols-2 items-center gap-2 border-t border-cream-200 p-4 sm:flex sm:justify-between">
           <ReceiptButton bill={result.bill} />
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/customers/${customerId}`)}>Customer</Button>
+          {customerId && <Button variant="ghost" size="sm" onClick={() => navigate(`/customers/${customerId}`)}>Customer</Button>}
           <Button variant="accent" className="col-span-2" icon={Plus} onClick={onNext}>Next bill</Button>
         </div>
       </div>
@@ -257,9 +257,11 @@ export default function NewBillPage() {
   const dispatch = useDispatch()
   const [params, setParams] = useSearchParams()
   const customerId = params.get('customer')
+  const walkIn = !customerId && params.get('walkIn') === '1'
   const loyalty = useCustomerLoyalty(customerId)
   const offers = useSelector(selectOffers)
   const { itemsById, categoriesById } = useSelector(selectLookups)
+  const ready = walkIn || !!loyalty
   const cart = useCart()
   const [rewardId, setRewardId] = useState(params.get('reward'))
   const session = useSelector(selectSession)
@@ -286,15 +288,17 @@ export default function NewBillPage() {
 
   // Live preview of the stamps this bill will earn before it's saved.
   const draftBill = { lines: cart.lines, subtotal: cart.subtotal, createdAt: new Date().toISOString() }
-  const earnings = offers
+  const earnings = (loyalty ? offers : [])
     .filter((offer) => isOfferLive(offer) && offer.id !== selectedReward?.offerId)
     .map((offer) => ({ offer, units: unitsEarned(offer, draftBill, itemsById) }))
     .filter((entry) => entry.units > 0)
 
-  const setCustomer = (id) => {
+  const setCustomer = (id, asWalkIn = false) => {
     const next = new URLSearchParams(params)
     if (id) next.set('customer', id)
     else next.delete('customer')
+    if (asWalkIn) next.set('walkIn', '1')
+    else next.delete('walkIn')
     next.delete('reward')
     setRewardId(null)
     setParams(next, { replace: true })
@@ -324,10 +328,10 @@ export default function NewBillPage() {
           if (fetchMenu.fulfilled.match(menu)) {
             const byId = entries => Object.fromEntries(entries.map(entry => [entry.id, entry]))
             const updated = currentLines(order.lines, byId(menu.payload.items), byId(menu.payload.categories))
-            setCustomer(order.customerId)
+            setCustomer(order.customerId, order.customerId === null)
             cart.repeat(updated || [])
             description = updated
-              ? 'Review the updated prices and choose any reward again before saving.'
+              ? 'Review the updated prices before saving.'
               : 'Some items are no longer available. Rebuild this bill from the current menu.'
           } else {
             description = 'The menu changed and could not be refreshed. Reconnect and reload before saving.'
@@ -372,16 +376,16 @@ export default function NewBillPage() {
   if (pending) return (
     <section className="card mx-auto flex max-w-lg flex-col gap-4 p-6">
       <h1 className="display-title text-3xl">Resolve previous checkout</h1>
-      <p>{customers.find(c => c.id === pending.customerId)?.name ?? 'Loading customer…'}</p>
+      <p>{pending.customerId === null ? 'Walk-in' : customers.find(c => c.id === pending.customerId)?.name ?? 'Loading customer…'}</p>
       <p>Check the receipt before starting another sale. No automatic charge or retry has been made.</p>
       <p className="text-sm">Reference {pending.checkoutId.slice(0, 8)} · Quantity {pending.lines.reduce((n, line) => n + line.quantity, 0)}</p>
       <Button onClick={checkReceipt} loading={saving}>Check receipt</Button>
       {checked?.status === 'active' && <ReceiptButton bill={checked} />}
-      {checked && <p role="status">Receipt {checked.id.slice(0, 8)} · {checked.customer?.name} · {formatCurrency(checked.total)} · {checked.status}</p>}
+      {checked && <p role="status">Receipt {checked.id.slice(0, 8)} · {checked.customer?.name ?? 'Walk-in'} · {formatCurrency(checked.total)} · {checked.status}</p>}
       {checked === false && <>
         <p>No matching receipt yet. Retry the original order only if this sale should go through.</p>
         <ul>{pending.lines.map(line => <li key={line.itemId}>{line.quantity} × {itemsById[line.itemId]?.name ?? line.itemId}</li>)}</ul>
-        <Button variant="accent" loading={saving} disabled={!online || !customers.some(c => c.id === pending.customerId)} onClick={save}>Retry same checkout</Button>
+        <Button variant="accent" loading={saving} disabled={!online || (pending.customerId !== null && !customers.some(c => c.id === pending.customerId))} onClick={save}>Retry same checkout</Button>
       </>}
       {checked !== null && <Button variant="secondary" disabled={saving} onClick={startNext}>
         {checked ? 'Acknowledge and start next bill' : 'I checked the ledger · discard pending sale'}
@@ -398,12 +402,25 @@ export default function NewBillPage() {
 
       <div inert={saving} className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
-          {!loyalty && (
+          {!ready && (
             <section id="payer" className="relative z-10 rounded-3xl bg-tint-sand p-5 shadow-soft">
-              <h2 className="mb-3 display-title text-[22px] leading-tight">Who&apos;s paying?</h2>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="display-title text-[22px] leading-tight">Walk-in or loyalty?</h2>
+                  <p className="mt-1 text-sm opacity-80">Walk-ins skip phone numbers and stamps.</p>
+                </div>
+                <Button variant="primary" onClick={() => setCustomer(null, true)}>Walk-in sale</Button>
+              </div>
               <CustomerLookup size="md" onSelect={(customer) => setCustomer(customer.id)} />
             </section>
           )}
+          {walkIn && <div className="flex items-center justify-between gap-3 rounded-2xl bg-tint-sand p-4">
+            <div>
+              <h2 className="font-semibold">Walk-in sale</h2>
+              <p className="text-sm opacity-80">No customer details or stamps.</p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => setCustomer(null)}>Add loyalty</Button>
+          </div>}
           {loyalty && <div className="flex items-center justify-between gap-2 lg:hidden">
             <p className="truncate font-semibold">{loyalty.customer.name}</p>
             <Button variant="secondary" size="sm" onClick={() => setCustomer(null)}>Change customer</Button>
@@ -428,7 +445,7 @@ export default function NewBillPage() {
                   </Button>
                 </div>
               ) : (
-                <p className="text-sm text-espresso-500 dark:text-cream-300/70">No customer selected yet.</p>
+                <p className="text-sm text-espresso-500 dark:text-cream-300/70">{walkIn ? 'Walk-in · No loyalty' : 'Choose walk-in or select a customer.'}</p>
               )}
             </header>
 
@@ -538,11 +555,11 @@ export default function NewBillPage() {
                 size="lg"
                 variant="accent"
                 className="mt-3 w-full"
-                disabled={!online || !loyalty || !cart.lines.length || (selectedReward && discount === 0)}
+                disabled={!online || !ready || !cart.lines.length || (selectedReward && discount === 0)}
                 loading={saving}
                 onClick={save}
               >
-                {!online ? 'Reconnect to save bill' : !loyalty ? 'Select a customer first' : cart.lines.length ? 'Save bill' : 'Add items to continue'}
+                {!online ? 'Reconnect to save bill' : !ready ? 'Choose walk-in or loyalty' : cart.lines.length ? 'Save bill' : 'Add items to continue'}
               </Button>
             </div>
           </section>
@@ -551,16 +568,17 @@ export default function NewBillPage() {
 
       {/* Phone/tablet: floating checkout bar so the total is always visible while browsing the menu */}
       {cart.itemCount > 0 && (
-        <a
-          href={loyalty ? '#cart' : '#payer'}
+        <button
+          type="button"
+          onClick={() => document.getElementById(ready ? 'cart' : 'payer')?.scrollIntoView()}
           className="fixed inset-x-4 bottom-24 z-10 flex animate-pop-in items-center justify-between rounded-full bg-espresso-900 py-2 pr-2 pl-5 text-cream-50 shadow-soft lg:hidden"
         >
           <span className="text-sm font-semibold">
             {cart.itemCount} item{cart.itemCount === 1 ? '' : 's'} ·{' '}
             <span className="tabular">{formatCurrency(total)}</span>
           </span>
-          <span className="rounded-full bg-cream-50 px-4 py-2 text-sm font-medium text-espresso-900">{loyalty ? 'Review →' : 'Select customer'}</span>
-        </a>
+          <span className="rounded-full bg-cream-50 px-4 py-2 text-sm font-medium text-espresso-900">{ready ? 'Review bill' : 'Choose checkout'}</span>
+        </button>
       )}
     </>
   )

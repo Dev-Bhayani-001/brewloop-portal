@@ -43,7 +43,7 @@ function VoidBillModal({ bill, customerName, onClose, onSaved }) {
     dispatch(
       toastShown({
         title: 'Bill voided',
-        description: cancelled
+        description: !bill.customerId ? 'Walk-in sale reversed.' : cancelled
           ? `Offer progress reversed and ${cancelled} unused reward cancelled.`
           : 'Offer progress has been reversed.',
       }),
@@ -70,8 +70,8 @@ function VoidBillModal({ bill, customerName, onClose, onSaved }) {
       }
     >
       <p className="mb-4 text-sm text-espresso-600">
-        Bills are never deleted. Voiding keeps a record, reverses the stamps this bill earned, and cancels any
-        reward it unlocked that hasn't been used yet. It also restores the original ingredient quantities.
+        Voiding keeps the bill on record and restores the original ingredient quantities.
+        {bill.customerId && ' It also reverses stamps and cancels unused rewards earned on this bill.'}{' '}
         If the order was already made, record the used ingredients as waste.
       </p>
       <TextField
@@ -208,9 +208,9 @@ export default function BillsPage() {
                         </td>
                         <td className="hidden px-3 py-3 whitespace-nowrap md:table-cell">{formatDateTime(bill.createdAt)}</td>
                         <td className="px-3 py-3">
-                          <Link to={`/customers/${bill.customerId}`} className="font-medium wrap-anywhere hover:underline">
+                          {bill.customerId ? <Link to={`/customers/${bill.customerId}`} className="font-medium wrap-anywhere hover:underline">
                             {customer?.name || 'Customer'}
-                          </Link>
+                          </Link> : <span className="font-medium">Walk-in</span>}
                           <div className="text-xs text-espresso-500 md:hidden">
                             {formatDateTime(bill.createdAt)} {isVoid && '· Voided'}
                           </div>
@@ -290,7 +290,7 @@ export default function BillsPage() {
       {voiding && (
         <VoidBillModal
           bill={voiding}
-          customerName={voiding.customer?.name}
+          customerName={voiding.customer?.name ?? 'Walk-in'}
           onSaved={() => { setVoiding(null); refresh() }}
           onClose={() => setVoiding(null)}
         />

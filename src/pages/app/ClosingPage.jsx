@@ -37,7 +37,7 @@ function Report({ report: r, cafe }) {
           <p className="display-title tabular mt-1 text-4xl sm:text-5xl">{money(r.net)}</p>
         </div>
         <dl className="flex flex-wrap gap-6">
-          {[[r.bills, 'Bills'], [r.customers, 'Customers'], [r.bills ? money(r.net / r.bills) : '—', 'Average bill']].map(([n, label]) =>
+          {[[r.bills, 'Bills'], [r.customers, 'Known customers'], [r.bills ? money(r.net / r.bills) : '—', 'Average bill']].map(([n, label]) =>
             <div key={label}><dt className="text-xs">{label}</dt><dd className="tabular mt-1 text-xl">{n}</dd></div>)}
         </dl>
       </div>

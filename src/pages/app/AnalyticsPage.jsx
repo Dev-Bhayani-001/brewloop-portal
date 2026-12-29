@@ -148,7 +148,7 @@ export default function AnalyticsPage() {
               detail={`${data.repeatCount} of ${data.customersBilled} visited on 2+ days`}
               icon={Repeat}
             />
-            <StatTile label="Customers billed" value={formatNumber(data.customersBilled)} icon={Users} />
+            <StatTile label="Known customers" detail="Excludes walk-ins" value={formatNumber(data.customersBilled)} icon={Users} />
             <StatTile label="Revenue" value={formatCurrency(data.revenue)} detail={`${data.billCount} bills`} icon={Wallet} />
             <StatTile label="Average bill" value={formatCurrency(data.averageBill)} icon={ShoppingBag} />
           </section>
