@@ -6,6 +6,7 @@ import Button from '../../components/Button'
 import Modal from '../../components/Modal'
 import PrintCopy from '../../components/PrintCopy'
 import { selectCurrentBusiness } from '../../app/selectors'
+import PaymentDetails from './PaymentDetails'
 import { billingApi } from '../../services/apiClient'
 import { localOtp, otpEnabled } from '../auth/localOtp'
 import { money } from '../inventory/costs'
@@ -28,13 +29,14 @@ function Receipt({ data, cafe, claimCode }) {
     </header>
     <ul className="space-y-2 border-y border-dashed border-black/40 py-3">
       {data.lines.map(line => <li key={line.id} className="flex justify-between gap-2">
-        <span>{line.quantity} × {line.name}<small className="block">{money(line.unitPrice)} each</small></span>
+        <span>{line.quantity} × {line.name}<small className="block">{money(line.unitPrice)} each{line.returned > 0 && ` · ${line.returned} returned`}</small></span>
         <span className="shrink-0 tabular">{money(line.lineTotal)}</span>
       </li>)}
     </ul>
     <div>
       <p className="flex justify-between">Subtotal <span>{money(data.subtotal)}</span></p>
       {data.discount > 0 && <p className="flex justify-between">Reward <span>−{money(data.discount)}</span></p>}
+      <PaymentDetails bill={data} />
       <p className="mt-1 flex justify-between text-lg font-bold">Total <span>{money(data.total)}</span></p>
     </div>
     {claim && <section className="break-inside-avoid border-t border-dashed border-black/40 pt-3 text-center">
@@ -86,7 +88,7 @@ export default function ReceiptButton({ bill, receiptClaim }) {
       setReceipt({
         ...data,
         walkIn: bill.customerId === null,
-        receiptClaim: otpEnabled && data.walkIn && Date.parse(receiptClaim?.until) > Date.now() ? receiptClaim : null,
+        receiptClaim: otpEnabled && data.walkIn && !data.refunds?.length && Date.parse(receiptClaim?.until) > Date.now() ? receiptClaim : null,
         claimCode: Date.parse(data.claimUntil) > Date.now() ? code : null,
       })
     } catch (err) {

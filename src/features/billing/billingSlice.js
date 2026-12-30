@@ -26,6 +26,10 @@ const billingSlice = createSlice({
         lines: b.lines || b.items || [],
       })
     },
+    billRefunded(state, action) {
+      const index = state.bills.findIndex(bill => bill.id === action.payload.id)
+      if (index !== -1) state.bills[index] = action.payload
+    },
     billVoided(state, action) {
       const bill = state.bills.find((entry) => entry.id === action.payload.billId)
       if (!bill) return
@@ -55,5 +59,5 @@ const billingSlice = createSlice({
   },
 })
 
-export const { billAdded, billVoided } = billingSlice.actions
+export const { billAdded, billVoided, billRefunded } = billingSlice.actions
 export default billingSlice.reducer

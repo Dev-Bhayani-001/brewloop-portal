@@ -140,8 +140,10 @@ export function computeRewardDiscount({ offer, lines, subtotal, itemsById }) {
       if (!eligiblePrices.length) return 0
       return Math.min(Math.min(...eligiblePrices), cap)
     }
-    case 'percent_off':
-      return Math.min((subtotal * offer.rewardValue) / 100, cap)
+    case 'percent_off': {
+      const basisPoints = Math.min(10000, Math.round(offer.rewardValue * 100))
+      return Math.min(Math.round(Math.round(subtotal * 100) * basisPoints / 10000) / 100, cap)
+    }
     case 'flat_off':
       return Math.min(offer.rewardValue, subtotal)
     default:

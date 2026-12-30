@@ -10,6 +10,7 @@ export const resources = {
 export const eventTitle = row => row.resource === 'access' && row.action === 'print requested' ? 'Requested card print'
   : row.resource === 'views' ? 'Viewed ' + row.details.category
   : row.resource === 'exports' ? 'Requested ' + row.details.category
+  : row.action === 'reconciled' ? 'Register count saved'
   : row.action === 'invited'
   ? 'Staff invitation created' : (resources[row.resource] || 'Record') + ' ' + row.action
 

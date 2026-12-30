@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Ban, ChevronDown, Plus, ReceiptText } from 'lucide-react'
 
+import RefundModal from '../../features/billing/RefundModal'
+import PaymentDetails from '../../features/billing/PaymentDetails'
 import ReceiptButton from '../../features/billing/ReceiptButton'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
@@ -33,7 +35,7 @@ function VoidBillModal({ bill, customerName, onClose, onSaved }) {
     const action = await dispatch(voidBill({ billId: bill.id, reason, prepared }))
     setPending(false)
     if (voidBill.rejected.match(action)) {
-      const known = ['REWARD_IN_USE', 'LOYALTY_CONFLICT', 'RESTORE_LIMIT', 'BILL_ALREADY_VOID']
+      const known = ['REWARD_IN_USE', 'LOYALTY_CONFLICT', 'RESTORE_LIMIT', 'BILL_ALREADY_VOID', 'BILL_REFUNDED']
       setError(known.includes(action.error.code) ? action.error.message : 'Void unconfirmed. Check the bill status before trying again.')
       return
     }
@@ -69,7 +71,7 @@ function VoidBillModal({ bill, customerName, onClose, onSaved }) {
       }
     >
       <p className="mb-4 text-sm text-espresso-600">
-        The original receipt stays in history. {bill.customerId && 'Stamps and rewards will be recalculated.'}
+        Voiding reverses the recorded payment. Return funds separately. The original receipt stays in history. {bill.customerId && 'Stamps and rewards will be recalculated.'}
       </p>
       <fieldset className="mb-5 space-y-2 text-sm" disabled={pending}>
         <legend className="mb-1 font-semibold">Was the order prepared?</legend>
@@ -100,6 +102,7 @@ export default function BillsPage() {
   const [expandedId, setExpandedId] = useState(initialBill || null)
   const mayBill = useSelector(selectMayBill)
   const canVoid = useSelector(selectSession)?.role === 'manager'
+  const [refunding, setRefunding] = useState(null)
   const [voiding, setVoiding] = useState(null)
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
@@ -219,7 +222,7 @@ export default function BillsPage() {
                             {customer?.name || 'Customer'}
                           </Link> : <span className="font-medium">Walk-in</span>}
                           <div className="text-xs text-espresso-500 md:hidden">
-                            {formatDateTime(bill.createdAt)} {isVoid && '· Voided'}
+                            {formatDateTime(bill.createdAt)} {isVoid && '· Voided'} {!!bill.refunds?.length && (bill.total ? '· Partial refund' : '· Refunded')}
                           </div>
                         </td>
                         <td className="hidden max-w-[240px] truncate md:table-cell px-3 py-3 text-espresso-600">
@@ -237,6 +240,8 @@ export default function BillsPage() {
                         <td className="hidden px-5 py-3 text-right md:table-cell">
                           {isVoid ? (
                             <Badge tone="danger">Void</Badge>
+                          ) : bill.refunds?.length ? (
+                            <Badge tone="neutral">{bill.total ? 'Partial refund' : 'Refunded'}</Badge>
                           ) : canVoid && (
                             <Button variant="ghost" size="sm" onClick={() => setVoiding(bill)}>
                               Void
@@ -250,13 +255,13 @@ export default function BillsPage() {
                           <td colSpan={6} className="px-3 pt-1 pb-4">
                             <div className="mb-2 flex items-center justify-between md:hidden">
                               <span>By {bill.creator?.firstName || '—'}</span>
-                              {!isVoid && canVoid && <Button variant="ghost" size="sm" onClick={() => setVoiding(bill)}>Void bill</Button>}
+                              {!isVoid && canVoid && !bill.refunds?.length && <Button variant="ghost" size="sm" onClick={() => setVoiding(bill)}>Void bill</Button>}
                             </div>
                             <ul className="max-w-md space-y-1 text-[13px]">
                               {(bill.lines || bill.items || []).map((line) => (
                                 <li key={line.itemId || line.id || line.name} className="flex justify-between">
                                   <span>
-                                    {line.quantity}× {line.name}
+                                    {line.quantity}× {line.name}{line.returned > 0 && ` · ${line.returned} returned`}
                                   </span>
                                   <span className="tabular">{formatCurrency(line.quantity * line.unitPrice)}</span>
                                 </li>
@@ -268,7 +273,13 @@ export default function BillsPage() {
                                 </li>
                               )}
                             </ul>
-                            {!isVoid && <div className="mt-3"><ReceiptButton bill={bill} /></div>}
+                            <PaymentDetails bill={bill} />
+                            {canVoid && bill.refunds?.map(r => <p className="text-xs wrap-anywhere" key={r.id}>{r.prepared ? 'Prepared' : 'Stock returned'} · {r.reason}</p>)}
+                            {!isVoid && <div className="mt-3 flex flex-wrap gap-2">
+                              <ReceiptButton bill={bill} />
+                              {canVoid && bill.total > 0 && bill.payments && <Button variant="secondary" onClick={() => setRefunding(bill)}>Refund items</Button>}
+                              {canVoid && bill.total > 0 && !bill.payments && <p className="text-xs">Older sale. Payment method unavailable for item refunds.</p>}
+                            </div>}
                             {canVoid && <Link className="mt-3 inline-block text-sm underline" to={'/activity?bill=' + bill.id}>View bill history →</Link>}
                             {isVoid && bill.voidReason && (
                               <p className="mt-2 text-[13px] text-red-700">Voided: {bill.voidReason} · {bill.prepared ? 'Prepared · ingredients wasted' : 'Stock reversed'}</p>
@@ -294,6 +305,8 @@ export default function BillsPage() {
         )}
       </div>
 
+      {refunding && <RefundModal bill={refunding} onClose={() => setRefunding(null)}
+        onSaved={() => { setRefunding(null); refresh() }} />}
       {voiding && (
         <VoidBillModal
           bill={voiding}

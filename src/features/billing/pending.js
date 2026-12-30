@@ -5,11 +5,12 @@ export function pendingCheckout({ businessId, userId }, storage) {
   const read = () => JSON.parse(storage.getItem(key))
   return {
     read,
-    begin(customerId, lines, rewardId, expectedTotal) {
+    begin(customerId, lines, rewardId, expectedTotal, payments) {
       const existing = read()
       if (existing) throw new Error('Unresolved checkout')
       const order = {
         checkoutId: crypto.randomUUID(), customerId, rewardId,
+        ...(payments && { payments }),
         ...(expectedTotal == null ? {} : { expectedTotal }),
         lines: lines.map(({ itemId, quantity }) => ({ itemId, quantity })),
       }

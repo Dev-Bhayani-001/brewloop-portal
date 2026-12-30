@@ -1,7 +1,7 @@
 export const MAX_QUANTITY = 99
 
 export function repeatLines(bill, items, categories) {
-  return bill?.status === 'active' ? currentLines(bill.lines, items, categories) : null
+  return bill?.status === 'active' ? currentLines(bill.lines?.map(l => ({ ...l, quantity: l.quantity - (l.returned || 0) })).filter(l => l.quantity > 0), items, categories) : null
 }
 
 export function currentLines(order, items, categories) {
@@ -21,7 +21,8 @@ export function quickPicks(items, bills) {
   for (const bill of bills) {
     if (bill.status !== 'active') continue
     for (const line of bill.lines) {
-      counts.set(line.itemId, (counts.get(line.itemId) || 0) + line.quantity)
+      const kept = line.quantity - (line.returned || 0)
+      if (kept > 0) counts.set(line.itemId, (counts.get(line.itemId) || 0) + kept)
     }
   }
   return items.filter(item => counts.has(item.id))

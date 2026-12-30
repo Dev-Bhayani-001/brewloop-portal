@@ -174,6 +174,8 @@ export const offersApi = {
 
 export const billingApi = {
   receipt: (id, claimCode) => apiClient(`/bills/${id}/receipt`, { method: 'POST', body: { claimCode }, signal: AbortSignal.timeout?.(15000) }),
+  recordCount: body => apiClient('/bills/closing/counts', { method: 'POST', body }),
+  refund: (id, body) => apiClient(`/bills/${id}/refunds`, { method: 'POST', body }),
   closing: day => apiClient('/bills/closing?day=' + encodeURIComponent(day)),
   getBills: (query) => {
     const params = new URLSearchParams()

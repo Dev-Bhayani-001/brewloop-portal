@@ -240,6 +240,7 @@ export default function CustomerDetailPage() {
                       <p className={`tabular text-sm font-semibold ${bill.status === 'void' ? 'text-espresso-400 line-through' : ''}`}>
                         {formatCurrency(bill.total)}
                       </p>
+                      {!!bill.refunds?.length && <Badge tone="neutral">{bill.total ? 'Partial refund' : 'Refunded'}</Badge>}
                       {bill.status === 'void' && <Badge tone="danger">Void</Badge>}
                       {bill.discount > 0 && bill.status === 'active' && <Badge tone="success">Reward used</Badge>}
                     </div>

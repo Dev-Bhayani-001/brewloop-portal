@@ -7,6 +7,7 @@ import Button from '../../components/Button'
 import PageHeader from '../../components/PageHeader'
 import PrintCopy from '../../components/PrintCopy'
 import { money } from '../../features/inventory/costs'
+import Register from '../../features/billing/Register'
 import { billingApi } from '../../services/apiClient'
 
 const indiaDay = date => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(date)
@@ -26,7 +27,7 @@ function Figure({ label, value }) {
   </div>
 }
 
-function Report({ report: r, cafe }) {
+function Report({ report: r, cafe, refresh }) {
   const fullyPriced = r.priced === r.units && r.units > 0 && r.ingredients != null
   return <div className="space-y-4 wrap-anywhere print:space-y-2">
     <header className="rounded-3xl bg-espresso-900 p-6 text-cream-50 sm:p-8 print:border print:p-3">
@@ -43,14 +44,16 @@ function Report({ report: r, cafe }) {
       </div>
       <p className="text-xs opacity-80">Updated {new Date(r.generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST · Later voids revise the original day.</p>
     </header>
+    {r.register && <Register report={r} refresh={refresh} />}
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 print:grid-cols-2 print:gap-2">
       <Panel title="Sales breakdown">
         <Figure label="Gross sales" value={money(r.gross)} />
         <Figure label={`Reward discounts (${r.redemptions})`} value={money(r.discounts)} />
+        <Figure label="Refunds on these sales" value={money(r.saleRefunds)} />
         <hr className="opacity-20" />
         <Figure label="Net sales" value={money(r.net)} />
         <Figure label={`Excluded voids (${r.voidCount})`} value={money(r.voidTotal)} />
-        <p className="text-xs opacity-75">Sales include active bills issued this day. Payment methods and cash collected aren’t tracked.</p>
+        <p className="text-xs opacity-75">Refunds revise the original sale date. Payment reconciliation shows the day funds were returned.</p>
       </Panel>
       <Panel title="Cost & margin">
         <Figure label={`Recipe costs · ${r.priced} of ${r.units} units${r.priced !== r.units ? ' priced' : ''}`} value={money(r.ingredients)} />
@@ -92,8 +95,8 @@ export default function ClosingPage() {
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState(null)
   const ready = result?.day === day && result.revision === revision
-  const reportView = ready && result.data && <Report report={result.data} cafe={cafe} />
   const refresh = () => setRevision(n => n + 1)
+  const reportView = ready && result.data && <Report key={day + revision} report={result.data} cafe={cafe} refresh={refresh} />
   useEffect(() => {
     let current = true
     billingApi.closing(day)

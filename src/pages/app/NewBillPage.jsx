@@ -19,6 +19,8 @@ import SearchInput from '../../components/SearchInput'
 import StampProgress from '../../components/StampProgress'
 import CustomerLookup from '../../features/counter/CustomerLookup'
 import { fetchCustomerLoyalty } from '../../features/loyalty/loyaltySlice'
+import PaymentDetails, { AmountFields } from '../../features/billing/PaymentDetails'
+import { methods, paymentParts, parseAmount } from '../../features/billing/payments'
 import { recordBill } from '../../features/billing/billingThunks'
 import {
   computeRewardDiscount,
@@ -65,7 +67,7 @@ function useCart() {
         .filter((line) => line.quantity > 0),
     )
 
-  const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0)
+  const subtotal = lines.reduce((sum, line) => sum + line.quantity * Math.round(line.unitPrice * 100), 0) / 100
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0)
   return { lines, add, repeat: setLines, changeQuantity, clear: () => setLines([]), subtotal, itemCount }
 }
@@ -209,6 +211,7 @@ function BillSaved({ result, customerId, onNext }) {
           </span>
           <p className="mt-3 text-sm text-cream-300">{customerId ? `Bill saved for ${loyalty?.customer.name ?? 'customer'}` : 'Walk-in bill saved'}</p>
           <p className="tabular display-title mt-1 text-[56px] leading-none text-cream-50">{formatCurrency(result.bill.total)}</p>
+          <PaymentDetails bill={result.bill} />
           {result.bill.discount > 0 && (
             <p className="mt-1 text-sm text-roast-200">Reward applied · saved {formatCurrency(result.bill.discount)}</p>
           )}
@@ -271,6 +274,8 @@ export default function NewBillPage() {
   const { itemsById, categoriesById } = useSelector(selectLookups)
   const ready = walkIn || !!loyalty
   const cart = useCart()
+  const [mode, setMode] = useState(null)
+  const [split, setSplit] = useState({})
   const [rewardId, setRewardId] = useState(params.get('reward'))
   const session = useSelector(selectSession)
   const customers = useSelector(selectCustomers)
@@ -296,6 +301,9 @@ export default function NewBillPage() {
 
   // Live preview of the stamps this bill will earn before it's saved.
   const total = Number(Math.max(0, cart.subtotal - discount).toFixed(2))
+  const due = Math.round(total * 100)
+  const payments = paymentParts(mode, split, due)
+  const outstanding = due - Object.values(split).reduce((n, s) => n + (parseAmount(s) ?? 0), 0)
   const draftBill = { total, lines: cart.lines, subtotal: cart.subtotal, createdAt: new Date().toISOString() }
   const eligible = (loyalty ? offers : [])
     .filter((offer) => isOfferLive(offer) && offer.id !== selectedReward?.offerId)
@@ -320,7 +328,7 @@ export default function NewBillPage() {
     if (saving || !navigator.onLine) return
     setSaving(true)
     try {
-      const order = pending || journal().begin(customerId, cart.lines, selectedReward?.id, total)
+      const order = pending || journal().begin(customerId, cart.lines, selectedReward?.id, total, payments)
       const action = await dispatch(recordBill(order))
       if (recordBill.fulfilled.match(action)) {
         journal().clear(order.checkoutId)
@@ -328,6 +336,12 @@ export default function NewBillPage() {
         window.dispatchEvent(new Event('brewloop-stock-changed'))
         setResult(action.payload)
         window.scrollTo({ top: 0, behavior: 'instant' })
+      } else if (['PAYMENT_MISMATCH', 'BILL_LIMIT'].includes(action.error.code)) {
+        journal().clear(order.checkoutId)
+        setPending(null)
+        setChecked(null)
+        setMode(null)
+        dispatch(toastShown({ tone: 'error', title: 'Bill not saved', description: action.error.message }))
       } else if (['REWARD_LOCKED', 'REWARD_NOT_AVAILABLE', 'REWARD_NOT_APPLICABLE', 'REWARD_NOT_FOUND'].includes(action.error.code)) {
         journal().clear(order.checkoutId)
         setPending(null)
@@ -384,6 +398,8 @@ export default function NewBillPage() {
     if (pending) journal().clear(pending.checkoutId)
     setPending(null)
     setChecked(null)
+    setMode(null)
+    setSplit({})
     setResult(null)
     window.scrollTo({ top: 0, behavior: 'instant' })
     cart.clear()
@@ -396,6 +412,7 @@ export default function NewBillPage() {
       <p>{pending.customerId === null ? 'Walk-in' : customers.find(c => c.id === pending.customerId)?.name ?? 'Loading customer…'}</p>
       <p>Check the receipt before starting another sale. No automatic charge or retry has been made.</p>
       <p className="text-sm">Reference {pending.checkoutId.slice(0, 8)} · Quantity {pending.lines.reduce((n, line) => n + line.quantity, 0)}</p>
+      <PaymentDetails bill={pending} />
       <Button onClick={checkReceipt} loading={saving}>Check receipt</Button>
       {checked?.status === 'active' && <ReceiptButton bill={checked} />}
       {checked && <p role="status">Receipt {checked.id.slice(0, 8)} · {checked.customer?.name ?? 'Walk-in'} · {formatCurrency(checked.total)} · {checked.status}</p>}
@@ -569,6 +586,23 @@ export default function NewBillPage() {
                   {formatCurrency(total)}
                 </span>
               </div>
+              {!!cart.lines.length && due > 0 && <fieldset disabled={saving} className="space-y-2 pt-3">
+                <legend className="pt-3 font-semibold">Payment received</legend>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {Object.entries({ ...methods, split: 'Split' }).map(([key, label]) => (
+                    <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)}
+                      className={`min-h-11 rounded-xl border px-1 font-semibold transition ${mode === key ? 'border-espresso-900 bg-espresso-900 text-white dark:border-cream-100 dark:bg-cream-100 dark:text-espresso-900' : 'border-current/20 hover:border-current'}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {mode === 'split' && <>
+                  <AmountFields values={split} onChange={setSplit} />
+                  <p role="status" className="text-xs font-medium">{payments ? 'Total matched' : outstanding === 0 ? 'Check amounts and decimal places.' :
+                    formatCurrency(Math.abs(outstanding) / 100) + (outstanding > 0 ? ' remaining' : ' over total')}</p>
+                </>}
+                <p className="text-xs opacity-80">Confirm payment first. Saving records it without charging the customer.</p>
+              </fieldset>}
               {selectedReward && discount === 0 && cart.lines.length > 0 && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">This reward doesn't apply to anything on this bill yet.</p>
               )}
@@ -576,7 +610,7 @@ export default function NewBillPage() {
                 size="lg"
                 variant="accent"
                 className="mt-3 w-full"
-                disabled={!online || !ready || !cart.lines.length || (selectedReward && discount === 0)}
+                disabled={!online || !ready || !payments || !cart.lines.length || (selectedReward && discount === 0)}
                 loading={saving}
                 onClick={save}
               >

@@ -6,6 +6,7 @@ import Button from '../components/Button'
 import PageHeader from '../components/PageHeader'
 import { selectSession } from '../app/selectors'
 import { apiClient } from '../services/apiClient'
+import { money } from '../features/inventory/costs'
 import { activityCsv, eventTitle, detailValue, resources } from '../utils/activity'
 
 const labels = { alert: 'Alert evidence', actor: 'Employee', bill: 'Bill', customer: 'Customer', request: 'Related changes', cafe: 'Café' }
@@ -22,8 +23,19 @@ function exportPage(items) {
 
 function Event({ row, admin, filter }) {
   const Icon = ({ bills: ReceiptText, rewards: Gift, customers: Users })[row.resource] || History
-  const value = row.details.total
-  const attention = ['denied','OTP failed','unknown sign-in failed','voided','removed','sign-in failed','revoked'].includes(row.action)
+  const payment = ['paid', 'refunded', 'reconciled'].includes(row.action) && row.resource === 'bills'
+  const value = payment && row.details.payments
+    ? Object.values(row.details.payments).reduce((n, part) => n + part, 0) / 100 : row.details.total
+  function display(key, v) {
+    if (!payment) return detailValue(v)
+    if (['amount','opening'].includes(key)) return money(v / 100)
+    if (['payments','expected','counted'].includes(key)) {
+      return Object.entries(v).map(([method, amount]) => method.toUpperCase() + ' ' + money(amount / 100)).join(' · ')
+    }
+    if (key === 'lines') return v.map(l => l.quantity + ' × ' + l.itemId).join(', ')
+    return detailValue(v)
+  }
+  const attention = ['denied','OTP failed','unknown sign-in failed','voided','refunded','removed','sign-in failed','revoked'].includes(row.action)
   return <details className="group p-4 sm:p-5">
     <summary className="flex cursor-pointer list-none items-start gap-3">
       <span className={'mt-1 grid size-9 shrink-0 place-items-center rounded-full ' + (attention ? 'bg-tint-blush' : 'bg-tint-sage')}><Icon className="size-4" /></span>
@@ -48,7 +60,7 @@ function Event({ row, admin, filter }) {
         {Object.entries({ event:row.id, record:row.subjectId, operator:row.actorId, customer:row.customerId,
           bill:row.billId, request:row.requestId, ...row.details }).filter(([,v]) => v != null).map(([key,v]) =>
           <div key={key} className="grid gap-1 sm:grid-cols-[9rem_1fr]">
-            <dt className="capitalize opacity-70">{key.replaceAll('_',' ')}</dt><dd>{detailValue(v)}</dd>
+            <dt className="capitalize opacity-70">{key.replaceAll('_',' ')}</dt><dd>{display(key,v)}</dd>
           </div>)}
       </dl>
       <div className="mt-4 flex flex-wrap gap-3 text-xs font-semibold underline underline-offset-4">

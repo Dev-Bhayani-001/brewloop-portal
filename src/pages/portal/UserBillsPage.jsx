@@ -1,3 +1,4 @@
+import PaymentDetails from '../../features/billing/PaymentDetails'
 import { cafeDay } from '../../features/offers/offersEngine'
 import { Fragment, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -239,13 +240,14 @@ export default function UserBillsPage() {
                                 {lines.map((line) => (
                                   <li key={line.itemId || line.id || line.name} className="flex justify-between text-espresso-700 dark:text-cream-200">
                                     <span>
-                                      {line.quantity}× {line.name}
+                                      {line.quantity}× {line.name}{line.returned > 0 && ` · ${line.returned} returned`}
                                     </span>
                                     <span className="tabular font-medium text-espresso-900 dark:text-cream-50">
                                       {formatCurrency(line.quantity * line.unitPrice)}
                                     </span>
                                   </li>
                                 ))}
+                                <li><PaymentDetails bill={bill} /></li>
                                 {bill.discount > 0 && (
                                   <li className="flex justify-between border-t border-cream-100 pt-1 text-roast-600 dark:border-white/10 dark:text-roast-200">
                                     <span>Loyalty Reward Discount</span>

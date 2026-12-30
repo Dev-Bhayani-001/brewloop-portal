@@ -45,11 +45,12 @@ test('wallet uses linked memberships and replaces old balances on refresh', asyn
 test('counter previews respect IST midnight, the unlock date and fully discounted bills', async t => {
   const vite = await createServer({ cacheDir: 'node_modules/.vite-test-visits', optimizeDeps: { noDiscovery: true }, configFile: false, server: { middlewareMode: true, ws: false, hmr: false } })
   t.after(() => vite.close())
-  const { unitsEarned, isRewardReady, cafeDay } = await vite.ssrLoadModule('/src/features/offers/offersEngine.js')
+  const { unitsEarned, isRewardReady, cafeDay, computeRewardDiscount } = await vite.ssrLoadModule('/src/features/offers/offersEngine.js')
   assert.equal(cafeDay('2026-11-30T18:29:59Z'), '2026-11-30')
   assert.equal(cafeDay('2026-11-30T18:30:00Z'), '2026-12-01')
   const offer = { active: true, ruleType: 'bill_count', scopeType: 'bill' }
   const bill = { lines: [{ quantity: 3 }], subtotal: 450, total: 0 }
+  assert.equal(computeRewardDiscount({ offer: { rewardType: 'percent_off', rewardValue: 50 }, lines: bill.lines, subtotal: 2.01 }), 1.01)
   assert.equal(unitsEarned(offer, bill, {}), 0)
   assert.equal(unitsEarned(offer, { ...bill, total: 450 }, {}), 1)
   assert.equal(isRewardReady({ status: 'available', availableOn: '2099-01-01' }), false)

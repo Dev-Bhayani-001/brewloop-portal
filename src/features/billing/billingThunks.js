@@ -6,10 +6,11 @@ import { billAdded, billVoided } from './billingSlice'
 
 export const recordBill = createAsyncThunk(
   'billing/recordBill',
-  async ({ customerId, lines, rewardId, checkoutId, expectedTotal }, { dispatch }) => {
+  async ({ customerId, lines, rewardId, checkoutId, expectedTotal, payments }, { dispatch }) => {
     const result = await billingApi.recordBill({
       checkoutId,
       expectedTotal,
+      payments,
       customerId,
       lines: lines.map(({ itemId, quantity }) => ({ itemId, quantity })),
       rewardId,
