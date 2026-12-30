@@ -22,20 +22,19 @@ const RANGES = { today: 'today', week: '7days', month: '30days', all: 'all' }
 
 function VoidBillModal({ bill, customerName, onClose, onSaved }) {
   const dispatch = useDispatch()
+  const [prepared, setPrepared] = useState(null)
+  const [error, setError] = useState('')
   const [reason, setReason] = useState('')
 
   const [pending, setPending] = useState(false)
 
   const confirm = async () => {
     setPending(true)
-    const action = await dispatch(voidBill({ billId: bill.id, reason }))
+    const action = await dispatch(voidBill({ billId: bill.id, reason, prepared }))
     setPending(false)
     if (voidBill.rejected.match(action)) {
-      dispatch(toastShown({
-        tone: 'error',
-        title: action.error.code === 'RESTORE_LIMIT' ? 'Check inventory before voiding' : 'Void unconfirmed',
-        description: action.error.code === 'RESTORE_LIMIT' ? action.error.message : 'Check the bill status before trying again.',
-      }))
+      const known = ['REWARD_IN_USE', 'LOYALTY_CONFLICT', 'RESTORE_LIMIT', 'BILL_ALREADY_VOID']
+      setError(known.includes(action.error.code) ? action.error.message : 'Void unconfirmed. Check the bill status before trying again.')
       return
     }
     window.dispatchEvent(new Event('brewloop-stock-changed'))
@@ -63,17 +62,25 @@ function VoidBillModal({ bill, customerName, onClose, onSaved }) {
           <Button variant="ghost" onClick={onClose}>
             Keep bill
           </Button>
-          <Button variant="danger" icon={Ban} onClick={confirm} disabled={pending || !reason.trim()}>
+          <Button variant="danger" icon={Ban} onClick={confirm} disabled={pending || prepared === null || !reason.trim()}>
             Void bill
           </Button>
         </>
       }
     >
       <p className="mb-4 text-sm text-espresso-600">
-        Voiding keeps the bill on record and restores the original ingredient quantities.
-        {bill.customerId && ' It also reverses stamps and cancels unused rewards earned on this bill.'}{' '}
-        If the order was already made, record the used ingredients as waste.
+        The original receipt stays in history. {bill.customerId && 'Stamps and rewards will be recalculated.'}
       </p>
+      <fieldset className="mb-5 space-y-2 text-sm" disabled={pending}>
+        <legend className="mb-1 font-semibold">Was the order prepared?</legend>
+        {[false, true].map(made => (
+          <label key={String(made)} className="flex cursor-pointer gap-2 rounded-xl border border-current/20 p-3">
+            <input type="radio" name="prepared" checked={prepared === made} onChange={() => setPrepared(made)} />
+            {made ? 'Yes, record ingredients as waste' : 'No, return ingredients to stock'}
+          </label>
+        ))}
+      </fieldset>
+      {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
       <TextField
         label="Reason"
         placeholder="e.g. Wrong customer, entered twice"
@@ -264,7 +271,7 @@ export default function BillsPage() {
                             {!isVoid && <div className="mt-3"><ReceiptButton bill={bill} /></div>}
                             {canVoid && <Link className="mt-3 inline-block text-sm underline" to={'/activity?bill=' + bill.id}>View bill history →</Link>}
                             {isVoid && bill.voidReason && (
-                              <p className="mt-2 text-[13px] text-red-700">Voided: {bill.voidReason}</p>
+                              <p className="mt-2 text-[13px] text-red-700">Voided: {bill.voidReason} · {bill.prepared ? 'Prepared · ingredients wasted' : 'Stock reversed'}</p>
                             )}
                           </td>
                         </tr>

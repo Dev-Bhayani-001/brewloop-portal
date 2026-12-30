@@ -1,3 +1,4 @@
+import { isRewardReady } from '../../features/offers/offersEngine'
 import { ReceiptClaims } from '../../features/billing/receiptClaims'
 import { useContext, useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
@@ -272,7 +273,7 @@ export default function CustomerDetailPage() {
                       <p className="truncate text-sm font-medium">{offersById[reward.offerId]?.name}</p>
                       <p className="text-xs text-espresso-500">Earned {formatDate(reward.createdAt)}</p>
                     </div>
-                    <Badge tone={REWARD_STATUS_TONE[reward.status]}>{reward.status}</Badge>
+                    <Badge tone={REWARD_STATUS_TONE[reward.status]}>{reward.status === 'available' && !isRewardReady(reward) ? 'Unlocks tomorrow' : reward.status}</Badge>
                   </li>
                 ))}
               </ul>

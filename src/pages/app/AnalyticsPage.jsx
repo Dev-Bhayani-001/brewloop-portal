@@ -157,7 +157,7 @@ export default function AnalyticsPage() {
             <Panel title="Bills per day" description="Hover a bar for that day's total." className="lg:col-span-2">
               <DailyBarChart data={data.daily} />
             </Panel>
-            <Panel title="New vs returning" description="First-ever bill in this period vs. an earlier one.">
+            <Panel title="New vs returning" description="First paid visit in this period vs. an earlier paid visit.">
               <SplitBar
                 first={{ label: 'New', value: data.newCount }}
                 second={{ label: 'Returning', value: data.returningCount }}
@@ -189,7 +189,7 @@ export default function AnalyticsPage() {
                   .map((item) => ({ ...item, id: item.itemId, label: item.name }))}
               />
             </Panel>
-            <Panel title="Most re-ordered items" description="Customers who bought the item on 2+ separate bills.">
+            <Panel title="Most re-ordered items" description="Customers who bought the item on at least two paid days (IST).">
               <RankedBars
                 valueKey="repeatCustomers"
                 format={(value) => `${value} customer${value === 1 ? '' : 's'}`}
@@ -212,7 +212,7 @@ export default function AnalyticsPage() {
                   value={customerMetric}
                   onChange={setCustomerMetric}
                   options={[
-                    { value: 'visits', label: 'Bills' },
+                    { value: 'visits', label: 'Visit days' },
                     { value: 'spend', label: 'Spend' },
                   ]}
                 />
@@ -228,7 +228,7 @@ export default function AnalyticsPage() {
                       <Link to={`/customers/${row.customer.id}`} className="flex-1 truncate font-medium hover:underline">
                         {row.customer.name}
                       </Link>
-                      <span className="tabular w-16 text-right text-espresso-600">{row.visits} {row.visits === 1 ? 'bill' : 'bills'}</span>
+                      <span className="tabular w-16 text-right text-espresso-600">{row.visits} {row.visits === 1 ? 'day' : 'days'}</span>
                       <span className="tabular w-20 text-right font-medium">{formatCurrency(row.spend)}</span>
                     </li>
                   ))}

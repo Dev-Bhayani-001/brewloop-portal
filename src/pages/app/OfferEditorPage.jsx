@@ -178,7 +178,7 @@ export default function OfferEditorPage() {
           <Section step={1} title="How customers earn">
             <TextField
               label="Offer name"
-              placeholder="e.g. 7th bill on us"
+              placeholder="e.g. Free drink after 6 visit days"
               value={form.name}
               onChange={(event) => set({ name: event.target.value })}
               error={showError('name')}
@@ -224,7 +224,7 @@ export default function OfferEditorPage() {
                 />
               )}
               {form.ruleType === 'bill_count' && form.scopeType !== 'bill' && (
-                <p className="mt-1.5 text-[13px] text-espresso-500">A bill counts if it includes at least one.</p>
+                <p className="mt-1.5 text-[13px] text-espresso-500">Only the first qualifying paid bill each day counts.</p>
               )}
             </div>
 
@@ -263,14 +263,14 @@ export default function OfferEditorPage() {
                   </p>
                 ) : (
                   <p className="mt-1.5 text-[13px] text-espresso-500">
-                    The reward unlocks after {form.threshold || '…'} {RULE_TYPES[form.ruleType].unit}s.
+                    {form.ruleType === 'bill_count' ? 'One stamp per paid day. Use the reward from the following day (IST).' : 'Use the reward from the next bill.'}
                   </p>
                 )}
               </div>
               {form.ruleType === 'bill_count' && (
                 <TextField
                   label="Minimum bill value"
-                  hint="Optional — smaller bills won't count."
+                  hint="Optional. Checked before reward discounts. The final total must be positive."
                   prefix="₹"
                   type="number"
                   min="0"
@@ -300,10 +300,10 @@ export default function OfferEditorPage() {
                   title={reward.label}
                   description={
                     {
-                      free_bill: 'The whole next bill is on the house.',
+                      free_bill: 'Cover a future bill up to the reward cap.',
                       free_item: 'One item from the chosen scope, free.',
-                      percent_off: 'A percentage off the next bill.',
-                      flat_off: 'A fixed amount off the next bill.',
+                      percent_off: 'A percentage off a future bill.',
+                      flat_off: 'A fixed amount off a future bill.',
                     }[value]
                   }
                 />

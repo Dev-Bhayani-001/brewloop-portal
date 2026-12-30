@@ -189,8 +189,8 @@ export const billingApi = {
   recordBill: (data) =>
     apiClient('/bills', { method: 'POST', body: data }),
   getBill: (id) => apiClient(`/bills/${id}`),
-  voidBill: (id, reason) =>
-    apiClient(`/bills/${id}/void`, { method: 'POST', body: { reason } }),
+  voidBill: (id, reason, prepared) =>
+    apiClient(`/bills/${id}/void`, { method: 'POST', body: { reason, prepared } }),
 }
 
 // ---------------------------------------------------------------------------

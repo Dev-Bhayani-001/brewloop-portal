@@ -1,3 +1,4 @@
+import { isRewardReady } from '../../features/offers/offersEngine'
 import { otpEnabled } from '../../features/auth/localOtp'
 import { useEffect, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
@@ -86,7 +87,7 @@ export default function CounterPage() {
   const customersById = useMemo(() => Object.fromEntries(customers.map((c) => [c.id, c])), [customers])
   const offersById = useMemo(() => Object.fromEntries(offers.map((o) => [o.id, o])), [offers])
 
-  const availableRewards = rewards.filter((reward) => reward.status === 'available')
+  const availableRewards = rewards.filter(isRewardReady)
   const latestByCustomer = new Map()
   for (const reward of availableRewards) {
     const previous = latestByCustomer.get(reward.customerId)

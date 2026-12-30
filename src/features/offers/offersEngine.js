@@ -3,18 +3,23 @@
  * The backend should implement the same rules inside the "create bill" transaction;
  * the portal uses this to drive the demo and to preview progress before saving.
  */
-import { formatCurrency, toDateInputValue } from '../../utils/format'
+import { formatCurrency } from '../../utils/format'
+
+const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' })
+export const cafeDay = (time = new Date()) => calendar.format(new Date(time))
+export const isRewardReady = reward => reward.status === 'available' &&
+  (!reward.availableOn || reward.availableOn <= cafeDay())
 
 export const RULE_TYPES = {
   bill_count: {
-    label: 'Bill count',
+    label: 'Paid visits',
     unit: 'visit',
-    description: 'Every qualifying bill adds 1 stamp.',
+    description: 'One stamp per qualifying paid day (IST). Rewards unlock the next day.',
   },
   item_count: {
     label: 'Item count',
     unit: 'item',
-    description: 'Every unit of the chosen item or category adds 1 stamp, across bills.',
+    description: 'One stamp per qualifying item on a paid bill. Rewards apply from the next bill.',
   },
 }
 
@@ -35,7 +40,7 @@ export const progressKey = (customerId, offerId) => `${customerId}:${offerId}`
 
 export function isOfferLive(offer, atIso = new Date().toISOString()) {
   if (!offer.active) return false
-  const day = toDateInputValue(atIso)
+  const day = cafeDay(atIso)
   if (offer.validFrom && day < offer.validFrom) return false
   if (offer.validTo && day > offer.validTo) return false
   return true
@@ -49,7 +54,7 @@ function lineMatchesScope(offer, line, itemsById) {
 
 /** How many stamps a bill earns on one offer. 0 means it does not qualify. */
 export function unitsEarned(offer, bill, itemsById) {
-  if (!isOfferLive(offer, bill.createdAt)) return 0
+  if (Number(bill.total ?? bill.subtotal) <= 0 || !isOfferLive(offer, bill.createdAt)) return 0
   if (offer.minBillValue && bill.subtotal < offer.minBillValue) return 0
 
   const matchingLines = bill.lines.filter((line) => lineMatchesScope(offer, line, itemsById))
@@ -120,40 +125,6 @@ export function applyBillToOffers({ bill, offers, itemsById, progressByKey, make
   return { progressUpdates, newRewards, contributions }
 }
 
-/**
- * Reverse a bill's effect when it is voided:
- * - subtract its stamps,
- * - cancel rewards it earned that are still unused (and give those stamps back),
- * - put back any reward the bill had redeemed.
- */
-export function reverseBillFromOffers({ bill, progressByKey, rewards }) {
-  const progressUpdates = []
-  const rewardChanges = []
-
-  for (const contribution of bill.contributions ?? []) {
-    const key = progressKey(bill.customerId, contribution.offerId)
-    const current = progressByKey[key]
-    if (!current) continue
-
-    let count = current.count - contribution.units
-    const earnedHere = rewards.filter(
-      (reward) => reward.earnedBillId === bill.id && reward.offerId === contribution.offerId,
-    )
-    for (const reward of earnedHere) {
-      if (reward.status !== 'available') continue
-      rewardChanges.push({ id: reward.id, status: 'cancelled' })
-      count += current.thresholdSnapshot
-    }
-    progressUpdates.push({ ...current, count: Math.max(0, count) })
-  }
-
-  if (bill.redeemedRewardId) {
-    rewardChanges.push({ id: bill.redeemedRewardId, status: 'available', redeemedBillId: null })
-  }
-
-  return { progressUpdates, rewardChanges }
-}
-
 /** Money value of applying a reward to a bill in progress. */
 export function computeRewardDiscount({ offer, lines, subtotal, itemsById }) {
   if (!offer || !lines.length) return 0
@@ -207,13 +178,13 @@ export function describeRule(offer, lookups) {
     return `Buy ${offer.threshold} ${scopeName ?? 'items'} → ${describeReward(offer, lookups).toLowerCase()}`
   }
   const withScope = scopeName ? ` with ${scopeName}` : ''
-  const minimum = offer.minBillValue ? ` over ${formatCurrency(offer.minBillValue)}` : ''
-  return `${offer.threshold} bills${withScope}${minimum} → ${describeReward(offer, lookups).toLowerCase()}`
+  const minimum = offer.minBillValue ? ` of at least ${formatCurrency(offer.minBillValue)}` : ''
+  return `${offer.threshold} paid ${Number(offer.threshold) === 1 ? 'day' : 'days'}${withScope}${minimum} → ${describeReward(offer, lookups).toLowerCase()}`
 }
 
 /** Display status for the offers list. */
 export function offerStatus(offer) {
-  const today = toDateInputValue(new Date())
+  const today = cafeDay(new Date())
   if (offer.validTo && today > offer.validTo) return { label: 'Ended', tone: 'neutral' }
   if (!offer.active) return { label: 'Paused', tone: 'warning' }
   if (offer.validFrom && today < offer.validFrom) return { label: 'Scheduled', tone: 'neutral' }

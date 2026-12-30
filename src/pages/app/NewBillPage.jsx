@@ -18,6 +18,7 @@ import PageHeader from '../../components/PageHeader'
 import SearchInput from '../../components/SearchInput'
 import StampProgress from '../../components/StampProgress'
 import CustomerLookup from '../../features/counter/CustomerLookup'
+import { fetchCustomerLoyalty } from '../../features/loyalty/loyaltySlice'
 import { recordBill } from '../../features/billing/billingThunks'
 import {
   computeRewardDiscount,
@@ -219,10 +220,13 @@ function BillSaved({ result, customerId, onNext }) {
               <Gift className="size-4" strokeWidth={1.75} />
             </span>
             <div>
-              <p className="display-title text-xl">Reward unlocked</p>
+              <p className="display-title text-xl">Reward earned</p>
               <p className="text-sm text-espresso-700">
-                {result.newRewards.map((reward) => describeReward(offersById[reward.offerId], lookups)).join(' · ')} —
-                ready on the next visit.
+                {result.newRewards.map(reward => (
+                  <span className="block" key={reward.id}>
+                    {describeReward(offersById[reward.offerId], lookups)} · {reward.availableOn ? 'Ready tomorrow (IST)' : 'Ready on the next bill'}
+                  </span>
+                ))}
               </p>
               {result.smsDelivered && (
                 <p className="mt-1 flex items-center gap-1 text-xs text-espresso-500">
@@ -291,11 +295,14 @@ export default function NewBillPage() {
     : 0
 
   // Live preview of the stamps this bill will earn before it's saved.
-  const draftBill = { lines: cart.lines, subtotal: cart.subtotal, createdAt: new Date().toISOString() }
-  const earnings = (loyalty ? offers : [])
+  const total = Number(Math.max(0, cart.subtotal - discount).toFixed(2))
+  const draftBill = { total, lines: cart.lines, subtotal: cart.subtotal, createdAt: new Date().toISOString() }
+  const eligible = (loyalty ? offers : [])
     .filter((offer) => isOfferLive(offer) && offer.id !== selectedReward?.offerId)
     .map((offer) => ({ offer, units: unitsEarned(offer, draftBill, itemsById) }))
     .filter((entry) => entry.units > 0)
+  const earnings = eligible.filter(({ offer }) =>
+    !loyalty.offerProgress.some(p => p.offer.id === offer.id && p.creditedToday))
 
   const setCustomer = (id, asWalkIn = false) => {
     const next = new URLSearchParams(params)
@@ -308,7 +315,6 @@ export default function NewBillPage() {
     setParams(next, { replace: true })
   }
 
-  const total = Number(Math.max(0, cart.subtotal - discount).toFixed(2))
 
   const save = async () => {
     if (saving || !navigator.onLine) return
@@ -322,6 +328,13 @@ export default function NewBillPage() {
         window.dispatchEvent(new Event('brewloop-stock-changed'))
         setResult(action.payload)
         window.scrollTo({ top: 0, behavior: 'instant' })
+      } else if (['REWARD_LOCKED', 'REWARD_NOT_AVAILABLE', 'REWARD_NOT_APPLICABLE', 'REWARD_NOT_FOUND'].includes(action.error.code)) {
+        journal().clear(order.checkoutId)
+        setPending(null)
+        setChecked(null)
+        setRewardId(null)
+        dispatch(fetchCustomerLoyalty(order.customerId))
+        dispatch(toastShown({ tone: 'error', title: 'Review reward and total', description: action.error.message }))
       } else if (['INSUFFICIENT_STOCK', 'MENU_CHANGED', 'INVALID_ITEMS'].includes(action.error.code)) {
         journal().clear(order.checkoutId)
         setPending(null)
@@ -520,6 +533,10 @@ export default function NewBillPage() {
               </div>
             )}
 
+            {eligible.length > earnings.length && <p className="px-5 py-2 text-sm">Today’s visit already counted (IST).</p>}
+            {loyalty?.upcomingRewards.map(r => (
+              <p key={r.id} className="px-5 py-2 text-sm">{r.offerName} · Ready tomorrow (IST)</p>
+            ))}
             {earnings.length > 0 && loyalty && (
               <div className="border-t border-cream-200 px-5 py-3 dark:border-white/10">
                 <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-espresso-600 dark:text-cream-300/80">

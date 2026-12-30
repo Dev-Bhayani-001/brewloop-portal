@@ -77,7 +77,9 @@ export default function JoinPage() {
       } else {
         const result = await dispatch(login({ challenge: challenge.challenge, code })).unwrap()
         dispatch(activeCafeSelected(result.joinedCafeId ?? null))
-        if (result.stampsClaimed) {
+        if (walkIn && result.stampsClaimed === 0) {
+          dispatch(toastShown({ title: 'Receipt linked. This visit already counted.' }))
+        } else if (result.stampsClaimed) {
           const n = result.stampsClaimed
           dispatch(toastShown({ title: `${n} ${n === 1 ? 'stamp' : 'stamps'} added to your wallet` }))
         }
@@ -102,7 +104,7 @@ export default function JoinPage() {
       </h1>
       <p className="mt-3 text-sm">
         {challenge ? 'Enter the six digits for +91 ' + phone + '.' : walkIn
-          ? `Verify your number to link this bill to your ${cafe?.name ?? 'café'} card. We’ll create a card if you’re new. Only active offers count.`
+          ? `Verify your number to link this bill to your ${cafe?.name ?? 'café'} card. We’ll create a card if you’re new. Only active offers count. Visits are limited to one per paid day (IST).`
           : cafeId
           ? 'Join free to collect stamps. Already a member? Use your usual number.'
           : receiptCode ? 'Your receipt code is filled in. Verify the number you gave the café to see your stamps and bill.'

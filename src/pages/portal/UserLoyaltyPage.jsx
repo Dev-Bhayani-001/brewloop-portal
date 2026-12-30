@@ -141,7 +141,7 @@ function HowToEarn({ entry }) {
       <div className="grid gap-8 px-5 pt-1 pb-6 lg:grid-cols-2">
         {stampItems.length > 0 && (
           <div>
-            <p className="eyebrow">Each of these earns a stamp</p>
+            <p className="eyebrow">{featured.offer.ruleType === 'bill_count' ? 'Items that qualify for a visit' : 'Each earns a stamp on a paid bill'}</p>
             <ul className="mt-3 space-y-2.5">
               {stampItems.slice(0, MENU_PREVIEW_LIMIT).map((item) => (
                 <li key={item.id} className="flex items-baseline gap-2 text-espresso-800 dark:text-cream-100">
@@ -230,7 +230,15 @@ export default function UserLoyaltyPage() {
         onSelect={handleStackSelect}
       />
 
+      {activeEntry.upcomingRewards.map(reward => (
+        <p key={reward.id} className="card px-5 py-4 text-sm">
+          <strong>{reward.name}</strong> earned · Ready tomorrow at midnight IST
+        </p>
+      ))}
       <RewardTickets entry={activeEntry} />
+      {activeEntry.offerProgress.some(p => p.offer.ruleType === 'bill_count') && (
+        <p className="text-sm">Visit offers count one qualifying paid day per café (IST). Visit rewards unlock the following day.</p>
+      )}
       <ClaimCard />
 
       {cards.length > 1 && <CafeDirectory cards={cards} activeEntry={activeEntry} onSelect={handleTileSelect} />}

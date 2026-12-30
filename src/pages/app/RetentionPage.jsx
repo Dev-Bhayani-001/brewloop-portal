@@ -67,7 +67,7 @@ export default function RetentionPage() {
   }
   return <>
     <PageHeader eyebrow="Customers" title="Bring people back"
-      description="A visit is a day with a completed sale in India. Groups can overlap. Regulars have visited on five or more days."
+      description="A visit is a day with at least one paid bill at this café (IST). Groups can overlap. Regulars have visited on five or more days."
       actions={<label className="text-sm">Away for
         <select className="ml-2 rounded-xl border border-current/25 p-2" value={days}
           onChange={e => { setDays(Number(e.target.value)); select(3) }}>

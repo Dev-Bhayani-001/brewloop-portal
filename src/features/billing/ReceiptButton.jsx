@@ -38,11 +38,11 @@ function Receipt({ data, cafe, claimCode }) {
       <p className="mt-1 flex justify-between text-lg font-bold">Total <span>{money(data.total)}</span></p>
     </div>
     {claim && <section className="break-inside-avoid border-t border-dashed border-black/40 pt-3 text-center">
-      <h3 className="text-base font-bold">Claim {claim.stamps > 1 && 'up to '}{claim.stamps} {claim.stamps === 1 ? 'stamp' : 'stamps'}</h3>
+      <h3 className="text-base font-bold">Claim up to {claim.stamps} {claim.stamps === 1 ? 'stamp' : 'stamps'}</h3>
       <p className="mt-1 text-xs">Scan to join or add this bill to your wallet.</p>
       <QRCodeSVG className="mx-auto" size={172} value={claimLink} level="M" marginSize={4} title="Claim stamps for this purchase" />
       <a href={claimLink} target="_blank" rel="noopener noreferrer" className="font-semibold underline print:hidden">Claim this purchase</a>
-      <p className="mt-1 text-xs">Use once before {at(claim.until)} IST while offers are active.</p>
+      <p className="mt-1 text-xs">One visit stamp per offer per day. Use once before {at(claim.until)} IST while offers are active.</p>
       <p className="text-xs">Keep this QR private. The first verified phone claims the bill.</p>
     </section>}
     {claimCode && <section className="break-inside-avoid border-t border-dashed border-black/40 pt-3 text-center">

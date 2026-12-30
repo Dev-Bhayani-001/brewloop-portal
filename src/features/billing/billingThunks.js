@@ -30,12 +30,12 @@ export const recordBill = createAsyncThunk(
 
 export const voidBill = createAsyncThunk(
   'billing/voidBill',
-  async ({ billId, reason }, { getState, dispatch }) => {
-    const result = await billingApi.voidBill(billId, reason)
+  async ({ billId, reason, prepared }, { getState, dispatch }) => {
+    const result = await billingApi.voidBill(billId, reason, prepared)
     if (result?.bill?.id !== billId || result.bill.status !== 'void') {
       throw new Error('Void was not confirmed')
     }
-    dispatch(billVoided({ billId, reason, userId: getState().auth.session?.userId }))
+    dispatch(billVoided({ billId, reason, prepared, userId: getState().auth.session?.userId }))
     if (result.bill.customerId) {
       dispatch(fetchCustomers())
       dispatch(fetchCustomerLoyalty(result.bill.customerId))

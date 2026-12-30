@@ -1,3 +1,4 @@
+import { cafeDay } from '../../features/offers/offersEngine'
 import { Fragment, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { ChevronDown, ReceiptText, RotateCcw } from 'lucide-react'
@@ -84,11 +85,13 @@ export default function UserBillsPage() {
   const paidBills = filteredBills.filter((bill) => bill.status === 'active')
   const totalSpend = paidBills.reduce((sum, bill) => sum + bill.total, 0)
   const totalSaved = paidBills.reduce((sum, bill) => sum + bill.discount, 0)
-  const lastVisit = paidBills[0]?.createdAt
-  const cafesVisited = new Set(paidBills.map((bill) => bill.businessId)).size
+  const visits = paidBills.filter(b => b.total > 0)
+  const days = new Set(visits.map(b => b.businessId + '/' + cafeDay(b.createdAt)))
+  const lastVisit = visits[0]?.createdAt
+  const cafesVisited = new Set(visits.map((bill) => bill.businessId)).size
 
   const stats = [
-    { label: 'Visits', value: paidBills.length },
+    { label: 'Visits', value: days.size },
     { label: 'Spent', value: formatCurrency(totalSpend) },
     { label: 'Saved with rewards', value: formatCurrency(totalSaved) },
     showAllCafes

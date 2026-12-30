@@ -7,7 +7,7 @@ import { createSelector } from '@reduxjs/toolkit'
 
 import { getPlan, getPlanFeatures } from '../utils/planFeatures'
 import { rankCafes, toneForIndex } from '../features/loyalty/loyaltyPresentation'
-import { isOfferLive, progressKey } from '../features/offers/offersEngine'
+import { isOfferLive, progressKey, isRewardReady } from '../features/offers/offersEngine'
 
 export const selectMayBill = state => {
   const session = state.auth.session
@@ -116,7 +116,8 @@ export const selectCustomerCards = createSelector(
           itemsById: Object.fromEntries(items.map((item) => [item.id, item])),
         },
         offerProgress,
-        availableRewards: customerRewards.filter((r) => r.status === 'available'),
+        availableRewards: customerRewards.filter(isRewardReady),
+        upcomingRewards: customerRewards.filter(r => r.status === 'available' && !isRewardReady(r)),
         rewardHistory: customerRewards,
       }
     })
@@ -161,7 +162,7 @@ export const selectWaiting = byBusiness(state => state.customers.overview.reward
 export const selectAvailableRewardCounts = createSelector([selectWaiting], (rewards) => {
   const counts = {}
   rewards.forEach((reward) => {
-    if (reward.status === 'available') counts[reward.customerId] = (counts[reward.customerId] ?? 0) + 1
+    if (isRewardReady(reward)) counts[reward.customerId] = (counts[reward.customerId] ?? 0) + 1
   })
   return counts
 })
@@ -186,6 +187,7 @@ export const makeSelectCustomerLoyalty = () =>
           const row = progress[progressKey(customerId, offer.id)]
           return {
             offer,
+            creditedToday: row?.creditedToday,
             count: row?.count ?? 0,
             threshold: row?.thresholdSnapshot ?? offer.threshold,
           }
@@ -197,7 +199,8 @@ export const makeSelectCustomerLoyalty = () =>
         customer,
         card: cardsByCustomer[customerId],
         offerProgress,
-        availableRewards: customerRewards.filter((reward) => reward.status === 'available'),
+        availableRewards: customerRewards.filter(isRewardReady),
+        upcomingRewards: customerRewards.filter(r => r.status === 'available' && !isRewardReady(r)),
         rewardHistory: customerRewards,
       }
     },

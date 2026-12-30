@@ -61,6 +61,10 @@ const loyaltySlice = createSlice({
             }
           }
         }
+        for (const reward of w.upcomingRewards || []) {
+          state.rewards.push({ ...reward, businessId: w.business.id, customerId: w.customerId,
+            status: 'available', createdAt: reward.availableOn })
+        }
         for (const r of w.availableRewards || []) {
           if (!state.rewards.some((existing) => existing.id === r.id)) {
             state.rewards.push({

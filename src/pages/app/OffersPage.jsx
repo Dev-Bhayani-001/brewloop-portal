@@ -110,7 +110,7 @@ export default function OffersPage() {
           <EmptyState
             icon={Sparkles}
             title="No offers yet"
-            description="Create a rule like “after 6 bills, the 7th is free” and it runs on every bill automatically."
+            description="Create a rule like “after 6 paid days, get a free drink” and it runs on every bill automatically."
             action={
               <Button icon={Plus} to="/offers/new">
                 Create your first offer

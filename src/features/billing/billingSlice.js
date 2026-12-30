@@ -32,6 +32,7 @@ const billingSlice = createSlice({
       bill.status = 'void'
       bill.voidedAt = new Date().toISOString()
       bill.voidedBy = action.payload.userId
+      bill.prepared = action.payload.prepared
       bill.voidReason = action.payload.reason
     },
   },
