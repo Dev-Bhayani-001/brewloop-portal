@@ -9,6 +9,7 @@ export function acceptSession(res) {
   const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email
   return {
     joinedCafeId: res.joinedCafeId,
+    stampsClaimed: res.stampsClaimed,
     userId: user.id,
     role: user.role,
     businessId: user.businessId,

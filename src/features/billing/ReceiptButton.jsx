@@ -17,6 +17,8 @@ const at = value => new Date(value).toLocaleString('en-IN', {
 
 function Receipt({ data, cafe, claimCode }) {
   const link = window.location.origin + '/join#' + claimCode
+  const claim = data.receiptClaim
+  const claimLink = claim && window.location.origin + '/join/' + cafe.id + '#receipt-' + claim.code
   return <article className="mx-auto max-w-[76mm] space-y-3 bg-white px-3 py-4 text-sm text-black wrap-anywhere">
     <header className="text-center">
       <h2 className="display-title text-2xl">{cafe.name}</h2>
@@ -35,6 +37,14 @@ function Receipt({ data, cafe, claimCode }) {
       {data.discount > 0 && <p className="flex justify-between">Reward <span>−{money(data.discount)}</span></p>}
       <p className="mt-1 flex justify-between text-lg font-bold">Total <span>{money(data.total)}</span></p>
     </div>
+    {claim && <section className="break-inside-avoid border-t border-dashed border-black/40 pt-3 text-center">
+      <h3 className="text-base font-bold">Claim {claim.stamps > 1 && 'up to '}{claim.stamps} {claim.stamps === 1 ? 'stamp' : 'stamps'}</h3>
+      <p className="mt-1 text-xs">Scan to join or add this bill to your wallet.</p>
+      <QRCodeSVG className="mx-auto" size={172} value={claimLink} level="M" marginSize={4} title="Claim stamps for this purchase" />
+      <a href={claimLink} target="_blank" rel="noopener noreferrer" className="font-semibold underline print:hidden">Claim this purchase</a>
+      <p className="mt-1 text-xs">Use once before {at(claim.until)} IST while offers are active.</p>
+      <p className="text-xs">Keep this QR private. The first verified phone claims the bill.</p>
+    </section>}
     {claimCode && <section className="break-inside-avoid border-t border-dashed border-black/40 pt-3 text-center">
       <h3 className="font-bold">Keep your stamps</h3>
       <p className="text-xs">Scan and verify the mobile number used at the counter.</p>
@@ -48,7 +58,7 @@ function Receipt({ data, cafe, claimCode }) {
   </article>
 }
 
-export default function ReceiptButton({ bill }) {
+export default function ReceiptButton({ bill, receiptClaim }) {
   const cafe = useSelector(selectCurrentBusiness)
   const claims = useContext(ReceiptClaims)
   const [open, setOpen] = useState(false)
@@ -57,9 +67,10 @@ export default function ReceiptButton({ bill }) {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (!receipt?.claimCode) return
-    const timer = setTimeout(() => setReceipt(current => ({ ...current, claimCode: null })),
-      Math.max(0, Date.parse(receipt.claimUntil) - Date.now()))
+    if (!receipt?.claimCode && !receipt?.receiptClaim) return
+    const until = receipt.receiptClaim?.until ?? receipt.claimUntil
+    const timer = setTimeout(() => setReceipt(current => current && ({ ...current, claimCode: null, receiptClaim: null })),
+      Math.max(0, Date.parse(until) - Date.now()))
     return () => clearTimeout(timer)
   }, [receipt])
 
@@ -72,7 +83,12 @@ export default function ReceiptButton({ bill }) {
     try {
       const code = bill.customerId && otpEnabled && claims?.read(bill.customerId)
       const data = await billingApi.receipt(bill.id, code || undefined)
-      setReceipt({ ...data, walkIn: bill.customerId === null, claimCode: Date.parse(data.claimUntil) > Date.now() ? code : null })
+      setReceipt({
+        ...data,
+        walkIn: bill.customerId === null,
+        receiptClaim: otpEnabled && data.walkIn && Date.parse(receiptClaim?.until) > Date.now() ? receiptClaim : null,
+        claimCode: Date.parse(data.claimUntil) > Date.now() ? code : null,
+      })
     } catch (err) {
       setError(err.message || 'Could not open the receipt. Please try again.')
     } finally {
@@ -92,6 +108,7 @@ export default function ReceiptButton({ bill }) {
       {busy && <p role="status">Preparing receipt…</p>}
       {content}
       {receipt && <PrintCopy>{content}</PrintCopy>}
+      {receipt?.receiptClaim && <p className="mt-3 text-xs leading-5 opacity-80">Give this receipt directly to the guest. Keep extra copies private.</p>}
       {receipt && !receipt.walkIn && otpEnabled && <p className="mt-3 text-xs leading-5 opacity-80">
         {receipt.claimCode
           ? localOtp ? 'Local demo. Open the link in a new tab on this computer. No SMS will be sent.' : 'Hand the private code only to this customer.'

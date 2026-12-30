@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Gift, MessageSquare, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react'
 
+import { otpEnabled } from '../../features/auth/localOtp'
 import { useOnline } from '../../features/pwa/useOnline'
 import ReceiptButton from '../../features/billing/ReceiptButton'
 import RepeatOrder from '../../features/billing/RepeatOrder'
@@ -232,6 +233,9 @@ function BillSaved({ result, customerId, onNext }) {
           </div>
         )}
 
+        {otpEnabled && result.receiptClaim && <p className="px-6 py-4 text-center text-sm">
+          Open the receipt now for a one-time loyalty QR. Bill history won’t show it again.
+        </p>}
         {!!loyalty?.offerProgress.length && <div className="space-y-4 px-6 py-5">
           <p className="eyebrow">Offer progress</p>
           {loyalty?.offerProgress.map(({ offer, count, threshold }) => (
@@ -243,7 +247,7 @@ function BillSaved({ result, customerId, onNext }) {
         </div>}
 
         <div className="grid grid-cols-2 items-center gap-2 border-t border-cream-200 p-4 sm:flex sm:justify-between">
-          <ReceiptButton bill={result.bill} />
+          <ReceiptButton bill={result.bill} receiptClaim={result.receiptClaim} />
           {customerId && <Button variant="ghost" size="sm" onClick={() => navigate(`/customers/${customerId}`)}>Customer</Button>}
           <Button variant="accent" className="col-span-2" icon={Plus} onClick={onNext}>Next bill</Button>
         </div>
@@ -407,7 +411,7 @@ export default function NewBillPage() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="display-title text-[22px] leading-tight">Walk-in or loyalty?</h2>
-                  <p className="mt-1 text-sm opacity-80">Walk-ins skip phone numbers and stamps.</p>
+                  <p className="mt-1 text-sm opacity-80">Walk-ins can pay without sharing a phone number.</p>
                 </div>
                 <Button variant="primary" onClick={() => setCustomer(null, true)}>Walk-in sale</Button>
               </div>
@@ -417,7 +421,7 @@ export default function NewBillPage() {
           {walkIn && <div className="flex items-center justify-between gap-3 rounded-2xl bg-tint-sand p-4">
             <div>
               <h2 className="font-semibold">Walk-in sale</h2>
-              <p className="text-sm opacity-80">No customer details or stamps.</p>
+              <p className="text-sm opacity-80">No details needed.{otpEnabled && offers.some(offer => isOfferLive(offer)) && ' Guests can claim eligible stamps later.'}</p>
             </div>
             <Button variant="secondary" size="sm" onClick={() => setCustomer(null)}>Add loyalty</Button>
           </div>}
@@ -445,7 +449,7 @@ export default function NewBillPage() {
                   </Button>
                 </div>
               ) : (
-                <p className="text-sm text-espresso-500 dark:text-cream-300/70">{walkIn ? 'Walk-in · No loyalty' : 'Choose walk-in or select a customer.'}</p>
+                <p className="text-sm text-espresso-500 dark:text-cream-300/70">{walkIn ? 'Walk-in · No customer details' : 'Choose walk-in or select a customer.'}</p>
               )}
             </header>
 

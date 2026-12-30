@@ -21,6 +21,7 @@ export const recordBill = createAsyncThunk(
     if (customerId) dispatch(fetchCustomers())
     return {
       bill: result.bill,
+      receiptClaim: result.receiptClaim,
       newRewards: result.newRewards || [],
       smsDelivered: result.smsDelivered === true,
     }
